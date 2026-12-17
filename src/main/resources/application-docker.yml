@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/postback_intake?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: postback
+    password: postback
+    driver-class-name: com.mysql.jdbc.Driver
+
+postback:
+  intake:
+    billable-statuses:
+      - Approved
+      - Paid
+  object-storage:
+    enabled: false
+    local-raw-log-directory: logs/postback-raw
+    local-uploaded-directory: logs/postback-raw-uploaded

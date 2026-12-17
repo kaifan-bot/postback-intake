@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="biz.bidderdesk.postback.mapper.ApiClientMapper">
+
+    <resultMap id="ApiClientResultMap" type="biz.bidderdesk.postback.domain.ApiClient">
+        <id property="id" column="id"/>
+        <result property="accessKey" column="access_key"/>
+        <result property="channel" column="channel"/>
+        <result property="status" column="status"/>
+        <result property="allowedIps" column="allowed_ips"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="lastUsedAt" column="last_used_at"/>
+    </resultMap>
+
+    <select id="findActiveByAccessKey" resultMap="ApiClientResultMap">
+        SELECT id, access_key, channel, status, allowed_ips, created_at, last_used_at
+        FROM api_client
+        WHERE access_key = #{accessKey}
+          AND status = 'active'
+        LIMIT 1
+    </select>
+
+    <update id="updateLastUsedAt">
+        UPDATE api_client
+        SET last_used_at = #{lastUsedAt}
+        WHERE id = #{id}
+    </update>
+</mapper>

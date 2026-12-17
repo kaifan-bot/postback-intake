@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="biz.bidderdesk.postback.mapper.InvolveConversionMapper">
+
+    <resultMap id="InvolveConversionResultMap" type="biz.bidderdesk.postback.domain.InvolveConversion">
+        <id property="id" column="id"/>
+        <result property="apiClientId" column="api_client_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="conversionId" column="conversion_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="offerId" column="offer_id"/>
+        <result property="offerName" column="offer_name"/>
+        <result property="datetimeConversion" column="datetime_conversion"/>
+        <result property="datetimeConversionUpdated" column="datetime_conversion_updated"/>
+        <result property="status" column="status"/>
+        <result property="usdPayout" column="usd_payout"/>
+        <result property="usdSaleAmount" column="usd_sale_amount"/>
+        <result property="affiliateSub1" column="affiliate_sub1"/>
+        <result property="affiliateSub2" column="affiliate_sub2"/>
+        <result property="affiliateSub3" column="affiliate_sub3"/>
+        <result property="affiliateSub4" column="affiliate_sub4"/>
+        <result property="advertiserSub1" column="advertiser_sub1"/>
+        <result property="advertiserSub2" column="advertiser_sub2"/>
+        <result property="advertiserSub3" column="advertiser_sub3"/>
+        <result property="advertiserSub4" column="advertiser_sub4"/>
+        <result property="advertiserSub5" column="advertiser_sub5"/>
+        <result property="offerStatus" column="offer_status"/>
+        <result property="syncStatus" column="sync_status"/>
+        <result property="syncedAt" column="synced_at"/>
+        <result property="syncError" column="sync_error"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByConversionId" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE conversion_id = #{conversionId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO involve_conversion (
+            api_client_id, request_id, conversion_id, order_id, offer_id, offer_name,
+            datetime_conversion, datetime_conversion_updated, status,
+            usd_payout, usd_sale_amount,
+            affiliate_sub1, affiliate_sub2, affiliate_sub3, affiliate_sub4,
+            advertiser_sub1, advertiser_sub2, advertiser_sub3, advertiser_sub4, advertiser_sub5,
+            offer_status, sync_status, synced_at, sync_error, created_at, updated_at
+        ) VALUES (
+            #{apiClientId}, #{requestId}, #{conversionId}, #{orderId}, #{offerId}, #{offerName},
+            #{datetimeConversion}, #{datetimeConversionUpdated}, #{status},
+            #{usdPayout}, #{usdSaleAmount},
+            #{affiliateSub1}, #{affiliateSub2}, #{affiliateSub3}, #{affiliateSub4},
+            #{advertiserSub1}, #{advertiserSub2}, #{advertiserSub3}, #{advertiserSub4}, #{advertiserSub5},
+            #{offerStatus}, #{syncStatus}, #{syncedAt}, #{syncError}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateByConversionId">
+        UPDATE involve_conversion
+        SET api_client_id = #{apiClientId},
+            request_id = #{requestId},
+            order_id = #{orderId},
+            offer_id = #{offerId},
+            offer_name = #{offerName},
+            datetime_conversion = #{datetimeConversion},
+            datetime_conversion_updated = #{datetimeConversionUpdated},
+            status = #{status},
+            usd_payout = #{usdPayout},
+            usd_sale_amount = #{usdSaleAmount},
+            affiliate_sub1 = #{affiliateSub1},
+            affiliate_sub2 = #{affiliateSub2},
+            affiliate_sub3 = #{affiliateSub3},
+            affiliate_sub4 = #{affiliateSub4},
+            advertiser_sub1 = #{advertiserSub1},
+            advertiser_sub2 = #{advertiserSub2},
+            advertiser_sub3 = #{advertiserSub3},
+            advertiser_sub4 = #{advertiserSub4},
+            advertiser_sub5 = #{advertiserSub5},
+            offer_status = #{offerStatus},
+            sync_status = #{syncStatus},
+            sync_error = #{syncError},
+            updated_at = #{updatedAt}
+        WHERE conversion_id = #{conversionId}
+    </update>
+</mapper>

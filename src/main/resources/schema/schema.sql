@@ -1,0 +1,61 @@
+CREATE TABLE IF NOT EXISTS api_client (
+    id              BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    access_key      VARCHAR(128) NOT NULL,
+    channel         VARCHAR(64)  NOT NULL,
+    status          VARCHAR(32)  NOT NULL,
+    allowed_ips     VARCHAR(1024) DEFAULT NULL,
+    created_at      DATETIME(3)  NOT NULL,
+    last_used_at    DATETIME(3)  DEFAULT NULL,
+    UNIQUE KEY uk_api_client_access_key (access_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS involve_conversion (
+    id                           BIGINT         NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    api_client_id                BIGINT         NOT NULL,
+    request_id                   VARCHAR(64)    NOT NULL,
+    conversion_id                VARCHAR(128)   NOT NULL,
+    order_id                     VARCHAR(128)   DEFAULT NULL,
+    offer_id                     VARCHAR(128)   DEFAULT NULL,
+    offer_name                   VARCHAR(512)   DEFAULT NULL,
+    datetime_conversion          DATETIME(3)    NOT NULL,
+    datetime_conversion_updated  DATETIME(3)    DEFAULT NULL,
+    status                       VARCHAR(64)    NOT NULL,
+    usd_payout                   DECIMAL(18, 6) NOT NULL,
+    usd_sale_amount              DECIMAL(18, 6) DEFAULT NULL,
+    affiliate_sub1               VARCHAR(255)   DEFAULT NULL,
+    affiliate_sub2               VARCHAR(255)   DEFAULT NULL,
+    affiliate_sub3               VARCHAR(255)   DEFAULT NULL,
+    affiliate_sub4               VARCHAR(255)   DEFAULT NULL,
+    advertiser_sub1              VARCHAR(255)   DEFAULT NULL,
+    advertiser_sub2              VARCHAR(255)   DEFAULT NULL,
+    advertiser_sub3              VARCHAR(255)   DEFAULT NULL,
+    advertiser_sub4              VARCHAR(255)   DEFAULT NULL,
+    advertiser_sub5              VARCHAR(255)   DEFAULT NULL,
+    offer_status                 VARCHAR(64)    DEFAULT NULL,
+    sync_status                  VARCHAR(32)    NOT NULL,
+    synced_at                    DATETIME(3)    DEFAULT NULL,
+    sync_error                   VARCHAR(512)   DEFAULT NULL,
+    created_at                   DATETIME(3)    NOT NULL,
+    updated_at                   DATETIME(3)    NOT NULL,
+    UNIQUE KEY uk_involve_conversion_conversion_id (conversion_id),
+    KEY idx_involve_conversion_affiliate_sub1 (affiliate_sub1),
+    KEY idx_involve_conversion_sync_status_updated (sync_status, updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
+    id                            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    channel_user                  VARCHAR(128) NOT NULL,
+    traffic_type                  VARCHAR(64)  NOT NULL,
+    status                        VARCHAR(32)  NOT NULL,
+    landing_url_template          VARCHAR(2048) DEFAULT NULL,
+    affiliate_sub2_meaning        VARCHAR(64)  DEFAULT NULL,
+    affiliate_sub3_meaning        VARCHAR(64)  DEFAULT NULL,
+    affiliate_sub4_meaning        VARCHAR(64)  DEFAULT NULL,
+    tiktok_advertiser_id          VARCHAR(128) DEFAULT NULL,
+    tiktok_event_source_id        VARCHAR(128) DEFAULT NULL,
+    tiktok_access_token_reference VARCHAR(255) DEFAULT NULL,
+    remark                        VARCHAR(512) DEFAULT NULL,
+    created_at                    DATETIME(3)  NOT NULL,
+    updated_at                    DATETIME(3)  NOT NULL,
+    UNIQUE KEY uk_channel_promotion_link_channel_user (channel_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

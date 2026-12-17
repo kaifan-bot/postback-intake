@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: postback-intake
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/postback_intake?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+    username: root
+    password: root
+    driver-class-name: com.mysql.jdbc.Driver
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+postback:
+  intake:
+    billable-statuses:
+      - Approved
+      - Paid
+  object-storage:
+    enabled: false
+    endpoint: https://oss-cn-hangzhou.aliyuncs.com
+    access-key-id: ""
+    access-key-secret: ""
+    bucket-name: ""
+    object-key-prefix: postback-raw
+    local-raw-log-directory: logs/postback-raw
+    local-uploaded-directory: logs/postback-raw-uploaded
+    upload-scan-interval-milliseconds: 60000
+
+logging:
+  config: classpath:log4j2.xml
