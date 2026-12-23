@@ -1,7 +1,10 @@
 package biz.bidderdesk.postback.service;
 
+import biz.bidderdesk.postback.click.service.TiktokClickMatchService;
 import biz.bidderdesk.postback.domain.ApiClient;
+import biz.bidderdesk.postback.domain.ClickMatchStatus;
 import biz.bidderdesk.postback.domain.InvolveConversion;
+import biz.bidderdesk.postback.domain.SyncErrorCode;
 import biz.bidderdesk.postback.domain.SyncStatus;
 import biz.bidderdesk.postback.mapper.InvolveConversionMapper;
 import org.slf4j.Logger;
@@ -20,13 +23,16 @@ public class InvolvePostbackIngestService {
     private final InvolvePostbackParameterParser involvePostbackParameterParser;
     private final BillableStatusResolver billableStatusResolver;
     private final InvolveConversionMapper involveConversionMapper;
+    private final TiktokClickMatchService tiktokClickMatchService;
 
     public InvolvePostbackIngestService(InvolvePostbackParameterParser involvePostbackParameterParser,
                                         BillableStatusResolver billableStatusResolver,
-                                        InvolveConversionMapper involveConversionMapper) {
+                                        InvolveConversionMapper involveConversionMapper,
+                                        TiktokClickMatchService tiktokClickMatchService) {
         this.involvePostbackParameterParser = involvePostbackParameterParser;
         this.billableStatusResolver = billableStatusResolver;
         this.involveConversionMapper = involveConversionMapper;
+        this.tiktokClickMatchService = tiktokClickMatchService;
     }
 
     @Transactional
@@ -38,7 +44,7 @@ public class InvolvePostbackIngestService {
 
         InvolveConversion existing = involveConversionMapper.findByConversionId(parsed.getConversionId());
         SyncStatus resolvedSyncStatus = billableStatusResolver.resolveSyncStatus(parsed.getStatus());
-        String resolvedSyncError = billableStatusResolver.resolveSyncError(parsed.getStatus());
+        SyncErrorCode resolvedSyncError = billableStatusResolver.resolveSyncError(parsed.getStatus());
 
         if (existing == null) {
             parsed.setApiClientId(apiClient.getId());
@@ -47,31 +53,37 @@ public class InvolvePostbackIngestService {
             parsed.setSyncError(resolvedSyncError);
             parsed.setCreatedAt(now);
             parsed.setUpdatedAt(now);
+            tiktokClickMatchService.matchPostbackClick(parsed);
             involveConversionMapper.insert(parsed);
-            LOGGER.info("inserted involve conversion conversionId={} syncStatus={}",
-                    parsed.getConversionId(), parsed.getSyncStatus());
+            LOGGER.info("inserted involve conversion conversionId={} syncStatus={} clickMatchStatus={}",
+                    parsed.getConversionId(), parsed.getSyncStatus(), parsed.getClickMatchStatus());
             return parsed;
         }
 
+        boolean alreadyMatched = existing.getClickMatchStatus() == ClickMatchStatus.matched;
         applyBusinessFields(existing, parsed);
         existing.setApiClientId(apiClient.getId());
         existing.setRequestId(requestId);
         existing.setUpdatedAt(now);
+        if (!alreadyMatched) {
+            tiktokClickMatchService.matchPostbackClick(existing);
+        }
 
         if (existing.getSyncStatus() == SyncStatus.synced) {
-            // Keep synced; still refresh Involve business fields.
-            existing.setSyncError(null);
+            // 已同步成功的记录保持 synced，仍刷新 Involve 业务字段。
+            existing.setSyncError(SyncErrorCode.none);
         } else if (resolvedSyncStatus == SyncStatus.pending) {
             existing.setSyncStatus(SyncStatus.pending);
+            // 等待业务 B，通知完成前不写同步结果。
             existing.setSyncError(null);
         } else {
             existing.setSyncStatus(SyncStatus.skipped);
-            existing.setSyncError(resolvedSyncError);
+            existing.setSyncError(SyncErrorCode.not_required);
         }
 
         involveConversionMapper.updateByConversionId(existing);
-        LOGGER.info("updated involve conversion conversionId={} syncStatus={}",
-                existing.getConversionId(), existing.getSyncStatus());
+        LOGGER.info("updated involve conversion conversionId={} syncStatus={} clickMatchStatus={}",
+                existing.getConversionId(), existing.getSyncStatus(), existing.getClickMatchStatus());
         return existing;
     }
 

@@ -22,9 +22,9 @@ class InvolvePostbackParameterParserTest {
         queryParameters.put("datetime_conversion", "2026-12-17 10:00:00");
         queryParameters.put("usd_payout", "1.25");
         queryParameters.put("usd_sale_amount", "10.00");
-        queryParameters.put("aff_sub1", "channel-user-1");
+        queryParameters.put("aff_sub", "channel-user-1");
         queryParameters.put("aff_sub3", "ttclid-value");
-        queryParameters.put("adv_sub1", "advertiser-custom");
+        queryParameters.put("adv_sub", "advertiser-custom");
 
         InvolveConversion involveConversion = parser.parse(queryParameters);
 
@@ -35,6 +35,8 @@ class InvolvePostbackParameterParserTest {
         assertEquals("channel-user-1", involveConversion.getAffiliateSub1());
         assertEquals("ttclid-value", involveConversion.getAffiliateSub3());
         assertEquals("advertiser-custom", involveConversion.getAdvertiserSub1());
+        // 2026-12-17 10:00:00 Asia/Shanghai 等于 2026-12-17T02:00:00Z
+        assertEquals("2026-12-17T02:00:00Z", involveConversion.getDatetimeConversion().toString());
     }
 
     @Test

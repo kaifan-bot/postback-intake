@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="biz.bidderdesk.postback.mapper.TiktokAdClickMapper">
+
+    <resultMap id="TiktokAdClickResultMap" type="biz.bidderdesk.postback.domain.TiktokAdClick">
+        <id property="id" column="id"/>
+        <result property="clickId" column="click_id"/>
+        <result property="channelUser" column="channel_user"/>
+        <result property="tiktokClickId" column="ttclid"/>
+        <result property="clientIpAddress" column="client_ip"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="clickedAt" column="clicked_at"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findByClickId" resultMap="TiktokAdClickResultMap">
+        SELECT *
+        FROM tiktok_ad_click
+        WHERE click_id = #{clickId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tiktok_ad_click (
+            click_id, channel_user, ttclid, client_ip, user_agent, clicked_at, created_at
+        ) VALUES (
+            #{clickId}, #{channelUser}, #{tiktokClickId}, #{clientIpAddress}, #{userAgent},
+            #{clickedAt}, #{createdAt}
+        )
+    </insert>
+</mapper>

@@ -1,6 +1,7 @@
 package biz.bidderdesk.postback.service;
 
 import biz.bidderdesk.postback.config.PostbackIntakeProperties;
+import biz.bidderdesk.postback.domain.SyncErrorCode;
 import biz.bidderdesk.postback.domain.SyncStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -33,10 +34,14 @@ public class BillableStatusResolver {
         return SyncStatus.skipped;
     }
 
-    public String resolveSyncError(String involveStatus) {
+    /**
+     * pending → null（等待业务 B）；
+     * skipped → {@link SyncErrorCode#not_required}。
+     */
+    public SyncErrorCode resolveSyncError(String involveStatus) {
         if (isBillable(involveStatus)) {
             return null;
         }
-        return "not_billable";
+        return SyncErrorCode.not_required;
     }
 }

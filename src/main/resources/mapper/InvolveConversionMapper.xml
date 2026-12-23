@@ -26,6 +26,11 @@
         <result property="advertiserSub4" column="advertiser_sub4"/>
         <result property="advertiserSub5" column="advertiser_sub5"/>
         <result property="offerStatus" column="offer_status"/>
+        <result property="clickId" column="click_id"/>
+        <result property="tiktokClickId" column="ttclid"/>
+        <result property="clientIpAddress" column="client_ip"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="clickMatchStatus" column="click_match_status"/>
         <result property="syncStatus" column="sync_status"/>
         <result property="syncedAt" column="synced_at"/>
         <result property="syncError" column="sync_error"/>
@@ -47,14 +52,16 @@
             usd_payout, usd_sale_amount,
             affiliate_sub1, affiliate_sub2, affiliate_sub3, affiliate_sub4,
             advertiser_sub1, advertiser_sub2, advertiser_sub3, advertiser_sub4, advertiser_sub5,
-            offer_status, sync_status, synced_at, sync_error, created_at, updated_at
+            offer_status, click_id, ttclid, client_ip, user_agent, click_match_status,
+            sync_status, synced_at, sync_error, created_at, updated_at
         ) VALUES (
             #{apiClientId}, #{requestId}, #{conversionId}, #{orderId}, #{offerId}, #{offerName},
             #{datetimeConversion}, #{datetimeConversionUpdated}, #{status},
             #{usdPayout}, #{usdSaleAmount},
             #{affiliateSub1}, #{affiliateSub2}, #{affiliateSub3}, #{affiliateSub4},
             #{advertiserSub1}, #{advertiserSub2}, #{advertiserSub3}, #{advertiserSub4}, #{advertiserSub5},
-            #{offerStatus}, #{syncStatus}, #{syncedAt}, #{syncError}, #{createdAt}, #{updatedAt}
+            #{offerStatus}, #{clickId}, #{tiktokClickId}, #{clientIpAddress}, #{userAgent}, #{clickMatchStatus},
+            #{syncStatus}, #{syncedAt}, #{syncError}, #{createdAt}, #{updatedAt}
         )
     </insert>
 
@@ -80,9 +87,33 @@
             advertiser_sub4 = #{advertiserSub4},
             advertiser_sub5 = #{advertiserSub5},
             offer_status = #{offerStatus},
+            click_id = #{clickId},
+            ttclid = #{tiktokClickId},
+            client_ip = #{clientIpAddress},
+            user_agent = #{userAgent},
+            click_match_status = #{clickMatchStatus},
             sync_status = #{syncStatus},
             sync_error = #{syncError},
             updated_at = #{updatedAt}
         WHERE conversion_id = #{conversionId}
     </update>
+
+    <select id="findPendingForNotify" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE sync_status = 'pending'
+          AND datetime_conversion &gt;= #{lookbackStart}
+        ORDER BY datetime_conversion ASC, id ASC
+        LIMIT #{batchSize}
+    </select>
+
+    <update id="updateSyncOutcome">
+        UPDATE involve_conversion
+        SET sync_status = #{syncStatus},
+            sync_error = #{syncError},
+            synced_at = #{syncedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
 </mapper>
+

@@ -17,9 +17,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Scans rolled raw postback log files and uploads completed (non-active) files to object storage.
- * The currently written active file name ends with ".log" without a rolled index suffix pattern
- * handled conservatively: only upload *.log.gz and *.log files that are not the newest active file.
+ * 扫描已滚动的原始 PB 日志，把写完的（非当前活动）文件上传到对象存储。
+ * 当前正在写的活动文件名以 ".log" 结尾、没有滚动序号；
+ * 保守处理：只上传不是最新活动文件的 *.log.gz 和 *.log。
  */
 @Component
 public class RolledRawLogObjectStorageUploadJob {

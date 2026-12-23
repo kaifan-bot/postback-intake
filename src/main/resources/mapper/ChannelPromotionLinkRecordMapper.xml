@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="biz.bidderdesk.postback.mapper.ChannelPromotionLinkRecordMapper">
+
+    <resultMap id="ChannelPromotionLinkRecordResultMap"
+               type="biz.bidderdesk.postback.domain.ChannelPromotionLinkRecord">
+        <id property="id" column="id"/>
+        <result property="channelUser" column="channel_user"/>
+        <result property="trafficType" column="traffic_type"/>
+        <result property="status" column="status"/>
+        <result property="landingUrlTemplate" column="landing_url_template"/>
+        <result property="affiliateSub2Meaning" column="affiliate_sub2_meaning"/>
+        <result property="affiliateSub3Meaning" column="affiliate_sub3_meaning"/>
+        <result property="affiliateSub4Meaning" column="affiliate_sub4_meaning"/>
+        <result property="tiktokAdvertiserId" column="tiktok_advertiser_id"/>
+        <result property="tiktokEventSourceId" column="tiktok_event_source_id"/>
+        <result property="tiktokAccessTokenReference" column="tiktok_access_token_reference"/>
+        <result property="remark" column="remark"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByChannelUser" resultMap="ChannelPromotionLinkRecordResultMap">
+        SELECT *
+        FROM channel_promotion_link_record
+        WHERE channel_user = #{channelUser}
+        LIMIT 1
+    </select>
+</mapper>

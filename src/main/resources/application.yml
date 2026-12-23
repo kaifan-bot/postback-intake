@@ -20,6 +20,26 @@ postback:
     billable-statuses:
       - Approved
       - Paid
+  click:
+    click-id-placeholder: "{CLICK_ID}"
+    allowed-landing-host-suffixes:
+      - invl.me
+      - invol.co
+      - involve.asia
+  notify:
+    enabled: true
+    scan-interval-milliseconds: 600000
+    lookback-days: 7
+    batch-size: 500
+    max-batches-per-run: 20
+    tiktok:
+      event-name: Purchase
+      api-base-url: https://business-api.tiktok.com
+      event-track-path: /open_api/v1.3/event/track/
+      max-requests-per-second: 25
+      cooldown-milliseconds: 60000
+      access-tokens:
+        default: ${TIKTOK_ACCESS_TOKEN:}
   object-storage:
     enabled: false
     endpoint: https://oss-cn-hangzhou.aliyuncs.com

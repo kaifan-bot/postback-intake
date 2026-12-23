@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     offer_name                   VARCHAR(512)   DEFAULT NULL,
     datetime_conversion          DATETIME(3)    NOT NULL,
     datetime_conversion_updated  DATETIME(3)    DEFAULT NULL,
+    -- Involve 原始状态文本（仅业务 A 入库写入）；不是 TikTok 同步结果
     status                       VARCHAR(64)    NOT NULL,
     usd_payout                   DECIMAL(18, 6) NOT NULL,
     usd_sale_amount              DECIMAL(18, 6) DEFAULT NULL,
@@ -32,14 +33,24 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     advertiser_sub4              VARCHAR(255)   DEFAULT NULL,
     advertiser_sub5              VARCHAR(255)   DEFAULT NULL,
     offer_status                 VARCHAR(64)    DEFAULT NULL,
+    -- PB 入库时匹配 tiktok_ad_click 后写入。不是 Involve 宏。
+    click_id                     VARCHAR(64)    DEFAULT NULL,
+    ttclid                       VARCHAR(1024)  DEFAULT NULL,
+    client_ip                    VARCHAR(64)    DEFAULT NULL,
+    user_agent                   VARCHAR(1024)  DEFAULT NULL,
+    click_match_status           VARCHAR(64)    DEFAULT NULL,
+    -- 业务 B 下游通知：入库写 pending/skipped；业务 B 写 synced/failed
     sync_status                  VARCHAR(32)    NOT NULL,
+    -- 仅业务 B 写入：通知成功时间
     synced_at                    DATETIME(3)    DEFAULT NULL,
-    sync_error                   VARCHAR(512)   DEFAULT NULL,
+    -- 同步结果枚举：null=等待 pending；none=业务 B 通知成功；not_required=无需通知；failed=业务 B 通知失败
+    sync_error                   VARCHAR(32)    DEFAULT NULL,
     created_at                   DATETIME(3)    NOT NULL,
     updated_at                   DATETIME(3)    NOT NULL,
     UNIQUE KEY uk_involve_conversion_conversion_id (conversion_id),
     KEY idx_involve_conversion_affiliate_sub1 (affiliate_sub1),
-    KEY idx_involve_conversion_sync_status_updated (sync_status, updated_at)
+    KEY idx_involve_conversion_sync_status_updated (sync_status, updated_at),
+    KEY idx_involve_conversion_pending_notify (sync_status, datetime_conversion, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
@@ -58,4 +69,17 @@ CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
     created_at                    DATETIME(3)  NOT NULL,
     updated_at                    DATETIME(3)  NOT NULL,
     UNIQUE KEY uk_channel_promotion_link_channel_user (channel_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS tiktok_ad_click (
+    id            BIGINT        NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    click_id      VARCHAR(64)   NOT NULL,
+    channel_user  VARCHAR(128)  NOT NULL,
+    ttclid        VARCHAR(1024) NOT NULL,
+    client_ip     VARCHAR(64)   DEFAULT NULL,
+    user_agent    VARCHAR(1024) DEFAULT NULL,
+    clicked_at    DATETIME(3)   NOT NULL,
+    created_at    DATETIME(3)   NOT NULL,
+    UNIQUE KEY uk_tiktok_ad_click_click_id (click_id),
+    KEY idx_tiktok_ad_click_clicked_at (clicked_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

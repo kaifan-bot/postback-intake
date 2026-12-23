@@ -9,7 +9,7 @@ import java.util.List;
 public class PostbackIntakeProperties {
 
     /**
-     * Involve conversion statuses that are considered billable and may sync later.
+     * 视为可计费、后续可以同步的 Involve 转化状态。
      */
     private List<String> billableStatuses = new ArrayList<String>();
 

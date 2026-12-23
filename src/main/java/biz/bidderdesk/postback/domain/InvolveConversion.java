@@ -3,6 +3,13 @@ package biz.bidderdesk.postback.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+/**
+ * Involve 回传转化记录。
+ * <p>
+ * 大部分字段由业务 A（PB 入库）按 Involve 宏 1:1 写入。
+ * {@link #syncStatus}、{@link #syncedAt}、{@link #syncError} 在 TikTok（或其他渠道）通知后由业务 B 负责；
+ * 入库时可以先给 {@link #syncStatus}/{@link #syncError} 写初始的 {@code pending}/{@code skipped}。
+ */
 public class InvolveConversion {
 
     private Long id;
@@ -14,7 +21,13 @@ public class InvolveConversion {
     private String offerName;
     private Instant datetimeConversion;
     private Instant datetimeConversionUpdated;
+
+    /**
+     * Involve 原始转化状态文本（如 Approved / Paid / Rejected）。
+     * 只由业务 A 入库写入，不是 TikTok 同步结果。
+     */
     private String status;
+
     private BigDecimal usdPayout;
     private BigDecimal usdSaleAmount;
     private String affiliateSub1;
@@ -27,9 +40,53 @@ public class InvolveConversion {
     private String advertiserSub4;
     private String advertiserSub5;
     private String offerStatus;
+
+    /**
+     * Involve 从落地页 meaning 为 {@code click_id} 的槽位带回的我们自己的点击 ID。
+     * PB 入库匹配点击后写入，不是 Involve 宏。
+     */
+    private String clickId;
+
+    /**
+     * {@link #clickMatchStatus} 为 matched 时，从 {@code tiktok_ad_click} 复制过来的 TikTok 点击 ID。
+     */
+    private String tiktokClickId;
+
+    /**
+     * TikTok 广告点击时采集的用户 IP。PB 入库时复制过来。
+     */
+    private String clientIpAddress;
+
+    /**
+     * TikTok 广告点击时采集的 User-Agent。PB 入库时复制过来。
+     */
+    private String userAgent;
+
+    /**
+     * 这条 PB 与 {@code tiktok_ad_click} 的匹配结果。
+     * 匹配失败时标明卡在哪一步。
+     */
+    private ClickMatchStatus clickMatchStatus;
+
+    /**
+     * 业务 B 下游通知队列状态（TikTok EAPI 同步）。
+     * 入库可先写 {@code pending} 或 {@code skipped}；业务 B 通知后再写 {@code synced} 或 {@code failed}。
+     */
     private SyncStatus syncStatus;
+
+    /**
+     * 业务 B 成功通知下游渠道的时间。成功前为空。
+     * 只由业务 B 写入。
+     */
     private Instant syncedAt;
-    private String syncError;
+
+    /**
+     * 下游同步结果码（不是 Involve 状态文本）。
+     * {@link SyncStatus#pending} 期间为 {@code null}；入库跳过时写 {@link SyncErrorCode#not_required}；
+     * 业务 B 成功写 {@link SyncErrorCode#none}，通知失败写 {@link SyncErrorCode#failed}。
+     */
+    private SyncErrorCode syncError;
+
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -209,6 +266,46 @@ public class InvolveConversion {
         this.offerStatus = offerStatus;
     }
 
+    public String getClickId() {
+        return clickId;
+    }
+
+    public void setClickId(String clickId) {
+        this.clickId = clickId;
+    }
+
+    public String getTiktokClickId() {
+        return tiktokClickId;
+    }
+
+    public void setTiktokClickId(String tiktokClickId) {
+        this.tiktokClickId = tiktokClickId;
+    }
+
+    public String getClientIpAddress() {
+        return clientIpAddress;
+    }
+
+    public void setClientIpAddress(String clientIpAddress) {
+        this.clientIpAddress = clientIpAddress;
+    }
+
+    public String getUserAgent() {
+        return userAgent;
+    }
+
+    public void setUserAgent(String userAgent) {
+        this.userAgent = userAgent;
+    }
+
+    public ClickMatchStatus getClickMatchStatus() {
+        return clickMatchStatus;
+    }
+
+    public void setClickMatchStatus(ClickMatchStatus clickMatchStatus) {
+        this.clickMatchStatus = clickMatchStatus;
+    }
+
     public SyncStatus getSyncStatus() {
         return syncStatus;
     }
@@ -225,11 +322,11 @@ public class InvolveConversion {
         this.syncedAt = syncedAt;
     }
 
-    public String getSyncError() {
+    public SyncErrorCode getSyncError() {
         return syncError;
     }
 
-    public void setSyncError(String syncError) {
+    public void setSyncError(SyncErrorCode syncError) {
         this.syncError = syncError;
     }
 
