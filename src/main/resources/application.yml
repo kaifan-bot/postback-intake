@@ -20,6 +20,10 @@ postback:
     billable-statuses:
       - Approved
       - Paid
+    notify-statuses:
+      - Pending
+      - Approved
+      - Paid
   click:
     click-id-placeholder: "{CLICK_ID}"
     allowed-landing-host-suffixes:
@@ -38,8 +42,6 @@ postback:
       event-track-path: /open_api/v1.3/event/track/
       max-requests-per-second: 25
       cooldown-milliseconds: 60000
-      access-tokens:
-        default: ${TIKTOK_ACCESS_TOKEN:}
   object-storage:
     enabled: false
     endpoint: https://oss-cn-hangzhou.aliyuncs.com

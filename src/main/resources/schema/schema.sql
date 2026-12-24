@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
     affiliate_sub4_meaning        VARCHAR(64)  DEFAULT NULL,
     tiktok_advertiser_id          VARCHAR(128) DEFAULT NULL,
     tiktok_event_source_id        VARCHAR(128) DEFAULT NULL,
-    tiktok_access_token_reference VARCHAR(255) DEFAULT NULL,
+    -- 这条推广自己的 TikTok Events API Access Token
+    tiktok_access_token           VARCHAR(512) DEFAULT NULL,
     remark                        VARCHAR(512) DEFAULT NULL,
     created_at                    DATETIME(3)  NOT NULL,
     updated_at                    DATETIME(3)  NOT NULL,

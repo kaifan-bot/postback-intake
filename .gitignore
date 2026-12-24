@@ -9,3 +9,6 @@ logs/
 .DS_Store
 application-local.yml
 .env
+docker/nginx/ssl/**/*.pem
+docker/nginx/ssl/**/*.key
+docker/nginx/ssl/**/*.crt

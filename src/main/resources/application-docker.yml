@@ -11,6 +11,10 @@ postback:
     billable-statuses:
       - Approved
       - Paid
+    notify-statuses:
+      - Pending
+      - Approved
+      - Paid
   click:
     click-id-placeholder: "{CLICK_ID}"
     allowed-landing-host-suffixes:
@@ -27,8 +31,6 @@ postback:
       event-name: Purchase
       max-requests-per-second: 25
       cooldown-milliseconds: 60000
-      access-tokens:
-        default: ${TIKTOK_ACCESS_TOKEN:}
   object-storage:
     enabled: false
     local-raw-log-directory: logs/postback-raw

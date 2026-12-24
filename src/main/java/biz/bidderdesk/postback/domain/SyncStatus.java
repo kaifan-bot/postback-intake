@@ -6,7 +6,7 @@ package biz.bidderdesk.postback.domain;
  */
 public enum SyncStatus {
 
-    /** 入库：可计费，等待业务 B 通知。 */
+    /** 入库：状态允许回传，等待业务 B 通知。 */
     pending,
 
     /** 业务 B：通知成功。 */
@@ -15,6 +15,6 @@ public enum SyncStatus {
     /** 业务 B：已尝试通知但失败。 */
     failed,
 
-    /** 入库或业务 B：不通知（例如不可计费 / 找不到推广）。 */
+    /** 入库或业务 B：不通知（例如状态不允许回传 / 找不到推广）。 */
     skipped
 }

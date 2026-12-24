@@ -15,7 +15,7 @@
         <result property="affiliateSub4Meaning" column="affiliate_sub4_meaning"/>
         <result property="tiktokAdvertiserId" column="tiktok_advertiser_id"/>
         <result property="tiktokEventSourceId" column="tiktok_event_source_id"/>
-        <result property="tiktokAccessTokenReference" column="tiktok_access_token_reference"/>
+        <result property="tiktokAccessToken" column="tiktok_access_token"/>
         <result property="remark" column="remark"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>

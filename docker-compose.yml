@@ -35,5 +35,18 @@ services:
     volumes:
       - postback-intake-logs:/app/logs
 
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: postback-intake-nginx
+    depends_on:
+      - postback-intake
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/nginx/ssl/bidderdesk.com:/etc/nginx/ssl/bidderdesk.com:ro
+
 volumes:
   postback-intake-logs:

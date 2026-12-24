@@ -11,6 +11,7 @@ import biz.bidderdesk.postback.notify.config.TiktokNotifyProperties;
 import biz.bidderdesk.postback.notify.support.TiktokEventsApiClient;
 import biz.bidderdesk.postback.notify.support.TiktokEventsApiResult;
 import biz.bidderdesk.postback.notify.support.TiktokRequestRateLimiter;
+import biz.bidderdesk.postback.service.InvolveConversionStatusResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -36,24 +37,27 @@ public class TiktokConversionNotifyService {
     private final InvolveConversionMapper involveConversionMapper;
     private final ChannelPromotionLinkRecordMapper channelPromotionLinkRecordMapper;
     private final PromotionAffiliateFieldResolver promotionAffiliateFieldResolver;
-    private final TiktokAccessTokenResolver tiktokAccessTokenResolver;
     private final TiktokEventsApiClient tiktokEventsApiClient;
     private final TiktokRequestRateLimiter tiktokRequestRateLimiter;
+    private final InvolveConversionStatusResolver involveConversionStatusResolver;
+    private final TiktokPurchasePropertiesAssembler tiktokPurchasePropertiesAssembler;
 
     public TiktokConversionNotifyService(TiktokNotifyProperties tiktokNotifyProperties,
                                          InvolveConversionMapper involveConversionMapper,
                                          ChannelPromotionLinkRecordMapper channelPromotionLinkRecordMapper,
                                          PromotionAffiliateFieldResolver promotionAffiliateFieldResolver,
-                                         TiktokAccessTokenResolver tiktokAccessTokenResolver,
                                          TiktokEventsApiClient tiktokEventsApiClient,
-                                         TiktokRequestRateLimiter tiktokRequestRateLimiter) {
+                                         TiktokRequestRateLimiter tiktokRequestRateLimiter,
+                                         InvolveConversionStatusResolver involveConversionStatusResolver,
+                                         TiktokPurchasePropertiesAssembler tiktokPurchasePropertiesAssembler) {
         this.tiktokNotifyProperties = tiktokNotifyProperties;
         this.involveConversionMapper = involveConversionMapper;
         this.channelPromotionLinkRecordMapper = channelPromotionLinkRecordMapper;
         this.promotionAffiliateFieldResolver = promotionAffiliateFieldResolver;
-        this.tiktokAccessTokenResolver = tiktokAccessTokenResolver;
         this.tiktokEventsApiClient = tiktokEventsApiClient;
         this.tiktokRequestRateLimiter = tiktokRequestRateLimiter;
+        this.involveConversionStatusResolver = involveConversionStatusResolver;
+        this.tiktokPurchasePropertiesAssembler = tiktokPurchasePropertiesAssembler;
     }
 
     public void runNotifyRound() {
@@ -107,6 +111,10 @@ public class TiktokConversionNotifyService {
      */
     private boolean processOneConversion(InvolveConversion involveConversion) {
         Instant now = Instant.now();
+        if (!involveConversionStatusResolver.isNotifyEligible(involveConversion.getStatus())) {
+            markSkippedNotRequired(involveConversion.getId(), now);
+            return true;
+        }
         String channelUser = involveConversion.getAffiliateSub1();
 
         if (!StringUtils.hasText(channelUser)) {
@@ -156,10 +164,9 @@ public class TiktokConversionNotifyService {
             return true;
         }
 
-        String accessToken = tiktokAccessTokenResolver.resolveAccessToken(
-                promotionLinkRecord.getTiktokAccessTokenReference());
+        String accessToken = promotionLinkRecord.getTiktokAccessToken();
         if (!StringUtils.hasText(accessToken)) {
-            markFailed(involveConversion.getId(), now, "missing access token for reference");
+            markFailed(involveConversion.getId(), now, "missing tiktok_access_token");
             return true;
         }
 
@@ -183,7 +190,7 @@ public class TiktokConversionNotifyService {
                 tiktokClickId.trim(),
                 clientIpAddress,
                 userAgent,
-                involveConversion.getUsdPayout());
+                tiktokPurchasePropertiesAssembler.assemble(involveConversion));
 
         if (apiResult.getOutcome() == TiktokEventsApiResult.Outcome.SUCCESS) {
             involveConversionMapper.updateSyncOutcome(

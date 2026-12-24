@@ -14,7 +14,7 @@ public enum SyncErrorCode {
     none,
 
     /**
-     * 不需要通知（例如 Involve 状态不可计费）。入库跳过时写入。
+     * 不需要通知（例如 Involve 状态不允许回传）。入库跳过时写入。
      */
     not_required,
 

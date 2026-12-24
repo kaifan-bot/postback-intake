@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
-import java.math.BigDecimal;
 import java.util.Collections;
 
 @Component
@@ -38,34 +37,15 @@ public class TiktokEventsApiClient {
                                                           String tiktokClickId,
                                                           String clientIpAddress,
                                                           String userAgent,
-                                                          BigDecimal usdPayout) {
-        JSONObject eventItem = new JSONObject();
-        eventItem.put("event", tiktokNotifyProperties.getTiktok().getEventName());
-        eventItem.put("event_time", eventTimeEpochSeconds);
-        eventItem.put("event_id", conversionId);
-
-        JSONObject userObject = new JSONObject();
-        userObject.put("ttclid", tiktokClickId);
-        if (clientIpAddress != null && !clientIpAddress.trim().isEmpty()) {
-            userObject.put("ip", clientIpAddress.trim());
-        }
-        if (userAgent != null && !userAgent.trim().isEmpty()) {
-            userObject.put("user_agent", userAgent.trim());
-        }
-        eventItem.put("user", userObject);
-
-        JSONObject propertiesObject = new JSONObject();
-        propertiesObject.put("currency", "USD");
-        propertiesObject.put("value", usdPayout);
-        eventItem.put("properties", propertiesObject);
-
-        JSONArray dataArray = new JSONArray();
-        dataArray.add(eventItem);
-
-        JSONObject requestBody = new JSONObject();
-        requestBody.put("event_source", "web");
-        requestBody.put("event_source_id", eventSourceId);
-        requestBody.put("data", dataArray);
+                                                          TiktokPurchaseEventProperties purchaseEventProperties) {
+        JSONObject requestBody = buildPurchaseRequestBody(
+                eventSourceId,
+                conversionId,
+                eventTimeEpochSeconds,
+                tiktokClickId,
+                clientIpAddress,
+                userAgent,
+                purchaseEventProperties);
 
         String requestUrl = trimTrailingSlash(tiktokNotifyProperties.getTiktok().getApiBaseUrl())
                 + tiktokNotifyProperties.getTiktok().getEventTrackPath();
@@ -95,6 +75,83 @@ public class TiktokEventsApiClient {
             LOGGER.error("tiktok events api call failed conversionId={}", conversionId, exception);
             return TiktokEventsApiResult.failed(0, exception.getMessage());
         }
+    }
+
+    JSONObject buildPurchaseRequestBody(String eventSourceId,
+                                        String conversionId,
+                                        long eventTimeEpochSeconds,
+                                        String tiktokClickId,
+                                        String clientIpAddress,
+                                        String userAgent,
+                                        TiktokPurchaseEventProperties purchaseEventProperties) {
+        JSONObject eventItem = new JSONObject();
+        eventItem.put("event", tiktokNotifyProperties.getTiktok().getEventName());
+        eventItem.put("event_time", eventTimeEpochSeconds);
+        eventItem.put("event_id", conversionId);
+
+        JSONObject userObject = new JSONObject();
+        userObject.put("ttclid", tiktokClickId);
+        if (clientIpAddress != null && !clientIpAddress.trim().isEmpty()) {
+            userObject.put("ip", clientIpAddress.trim());
+        }
+        if (userAgent != null && !userAgent.trim().isEmpty()) {
+            userObject.put("user_agent", userAgent.trim());
+        }
+        eventItem.put("user", userObject);
+        eventItem.put("properties", buildPropertiesObject(purchaseEventProperties));
+
+        JSONArray dataArray = new JSONArray();
+        dataArray.add(eventItem);
+
+        JSONObject requestBody = new JSONObject();
+        requestBody.put("event_source", "web");
+        requestBody.put("event_source_id", eventSourceId);
+        requestBody.put("data", dataArray);
+        return requestBody;
+    }
+
+    JSONObject buildPropertiesObject(TiktokPurchaseEventProperties purchaseEventProperties) {
+        JSONObject propertiesObject = new JSONObject();
+        propertiesObject.put("currency", "USD");
+        if (purchaseEventProperties != null) {
+            propertiesObject.put("value", purchaseEventProperties.getUsdPayout());
+            putIfHasText(propertiesObject, "order_id", purchaseEventProperties.getOrderId());
+            putIfHasText(propertiesObject, "customer_type", purchaseEventProperties.getCustomerType());
+            putIfHasText(propertiesObject, "shop_id", purchaseEventProperties.getShopId());
+            JSONObject contentObject = buildContentObject(purchaseEventProperties);
+            if (contentObject != null) {
+                JSONArray contentsArray = new JSONArray();
+                contentsArray.add(contentObject);
+                propertiesObject.put("contents", contentsArray);
+            }
+        }
+        return propertiesObject;
+    }
+
+    private JSONObject buildContentObject(TiktokPurchaseEventProperties purchaseEventProperties) {
+        boolean hasContentName = hasText(purchaseEventProperties.getContentName());
+        boolean hasContentCategory = hasText(purchaseEventProperties.getContentCategory());
+        if (!hasContentName && !hasContentCategory) {
+            return null;
+        }
+        JSONObject contentObject = new JSONObject();
+        if (hasContentName) {
+            contentObject.put("content_name", purchaseEventProperties.getContentName().trim());
+        }
+        if (hasContentCategory) {
+            contentObject.put("content_category", purchaseEventProperties.getContentCategory().trim());
+        }
+        return contentObject;
+    }
+
+    private void putIfHasText(JSONObject jsonObject, String fieldName, String fieldValue) {
+        if (hasText(fieldValue)) {
+            jsonObject.put(fieldName, fieldValue.trim());
+        }
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private TiktokEventsApiResult interpretSuccessResponse(int httpStatusCode, String responseBody) {

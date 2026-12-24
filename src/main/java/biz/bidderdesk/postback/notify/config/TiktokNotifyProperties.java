@@ -2,9 +2,6 @@ package biz.bidderdesk.postback.notify.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @ConfigurationProperties(prefix = "postback.notify")
 public class TiktokNotifyProperties {
 
@@ -70,7 +67,6 @@ public class TiktokNotifyProperties {
         private String eventTrackPath = "/open_api/v1.3/event/track/";
         private double maxRequestsPerSecond = 25.0D;
         private long cooldownMilliseconds = 60000L;
-        private Map<String, String> accessTokens = new HashMap<String, String>();
 
         public String getEventName() {
             return eventName;
@@ -110,14 +106,6 @@ public class TiktokNotifyProperties {
 
         public void setCooldownMilliseconds(long cooldownMilliseconds) {
             this.cooldownMilliseconds = cooldownMilliseconds;
-        }
-
-        public Map<String, String> getAccessTokens() {
-            return accessTokens;
-        }
-
-        public void setAccessTokens(Map<String, String> accessTokens) {
-            this.accessTokens = accessTokens;
         }
     }
 }

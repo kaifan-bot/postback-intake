@@ -21,16 +21,16 @@ public class InvolvePostbackIngestService {
     private static final Logger LOGGER = LoggerFactory.getLogger(InvolvePostbackIngestService.class);
 
     private final InvolvePostbackParameterParser involvePostbackParameterParser;
-    private final BillableStatusResolver billableStatusResolver;
+    private final InvolveConversionStatusResolver involveConversionStatusResolver;
     private final InvolveConversionMapper involveConversionMapper;
     private final TiktokClickMatchService tiktokClickMatchService;
 
     public InvolvePostbackIngestService(InvolvePostbackParameterParser involvePostbackParameterParser,
-                                        BillableStatusResolver billableStatusResolver,
+                                        InvolveConversionStatusResolver involveConversionStatusResolver,
                                         InvolveConversionMapper involveConversionMapper,
                                         TiktokClickMatchService tiktokClickMatchService) {
         this.involvePostbackParameterParser = involvePostbackParameterParser;
-        this.billableStatusResolver = billableStatusResolver;
+        this.involveConversionStatusResolver = involveConversionStatusResolver;
         this.involveConversionMapper = involveConversionMapper;
         this.tiktokClickMatchService = tiktokClickMatchService;
     }
@@ -43,8 +43,8 @@ public class InvolvePostbackIngestService {
         Instant now = Instant.now();
 
         InvolveConversion existing = involveConversionMapper.findByConversionId(parsed.getConversionId());
-        SyncStatus resolvedSyncStatus = billableStatusResolver.resolveSyncStatus(parsed.getStatus());
-        SyncErrorCode resolvedSyncError = billableStatusResolver.resolveSyncError(parsed.getStatus());
+        SyncStatus resolvedSyncStatus = involveConversionStatusResolver.resolveSyncStatus(parsed.getStatus());
+        SyncErrorCode resolvedSyncError = involveConversionStatusResolver.resolveSyncError(parsed.getStatus());
 
         if (existing == null) {
             parsed.setApiClientId(apiClient.getId());
@@ -70,7 +70,7 @@ public class InvolvePostbackIngestService {
         }
 
         if (existing.getSyncStatus() == SyncStatus.synced) {
-            // 已同步成功的记录保持 synced，仍刷新 Involve 业务字段。
+            // 已经回传过的记录保持 synced，后续 Approved / Rejected 只刷新 Involve 字段。
             existing.setSyncError(SyncErrorCode.none);
         } else if (resolvedSyncStatus == SyncStatus.pending) {
             existing.setSyncStatus(SyncStatus.pending);

@@ -14,7 +14,7 @@ public class ChannelPromotionLinkRecord {
     private String affiliateSub4Meaning;
     private String tiktokAdvertiserId;
     private String tiktokEventSourceId;
-    private String tiktokAccessTokenReference;
+    private String tiktokAccessToken;
     private String remark;
     private Instant createdAt;
     private Instant updatedAt;
@@ -99,12 +99,12 @@ public class ChannelPromotionLinkRecord {
         this.tiktokEventSourceId = tiktokEventSourceId;
     }
 
-    public String getTiktokAccessTokenReference() {
-        return tiktokAccessTokenReference;
+    public String getTiktokAccessToken() {
+        return tiktokAccessToken;
     }
 
-    public void setTiktokAccessTokenReference(String tiktokAccessTokenReference) {
-        this.tiktokAccessTokenReference = tiktokAccessTokenReference;
+    public void setTiktokAccessToken(String tiktokAccessToken) {
+        this.tiktokAccessToken = tiktokAccessToken;
     }
 
     public String getRemark() {
