@@ -32,7 +32,7 @@ public class TiktokEventsApiClient {
 
     public TiktokEventsApiResult sendPurchaseEvent(String accessToken,
                                                           String eventSourceId,
-                                                          String conversionId,
+                                                          String eventId,
                                                           long eventTimeEpochSeconds,
                                                           String tiktokClickId,
                                                           String clientIpAddress,
@@ -40,7 +40,7 @@ public class TiktokEventsApiClient {
                                                           TiktokPurchaseEventProperties purchaseEventProperties) {
         JSONObject requestBody = buildPurchaseRequestBody(
                 eventSourceId,
-                conversionId,
+                eventId,
                 eventTimeEpochSeconds,
                 tiktokClickId,
                 clientIpAddress,
@@ -72,13 +72,13 @@ public class TiktokEventsApiClient {
             LOGGER.warn("tiktok events api http error statusCode={} body={}", statusCode, responseBody);
             return TiktokEventsApiResult.failed(statusCode, responseBody);
         } catch (Exception exception) {
-            LOGGER.error("tiktok events api call failed conversionId={}", conversionId, exception);
+            LOGGER.error("tiktok events api call failed eventId={}", eventId, exception);
             return TiktokEventsApiResult.failed(0, exception.getMessage());
         }
     }
 
     JSONObject buildPurchaseRequestBody(String eventSourceId,
-                                        String conversionId,
+                                        String eventId,
                                         long eventTimeEpochSeconds,
                                         String tiktokClickId,
                                         String clientIpAddress,
@@ -87,7 +87,7 @@ public class TiktokEventsApiClient {
         JSONObject eventItem = new JSONObject();
         eventItem.put("event", tiktokNotifyProperties.getTiktok().getEventName());
         eventItem.put("event_time", eventTimeEpochSeconds);
-        eventItem.put("event_id", conversionId);
+        eventItem.put("event_id", eventId);
 
         JSONObject userObject = new JSONObject();
         userObject.put("ttclid", tiktokClickId);
@@ -112,9 +112,9 @@ public class TiktokEventsApiClient {
 
     JSONObject buildPropertiesObject(TiktokPurchaseEventProperties purchaseEventProperties) {
         JSONObject propertiesObject = new JSONObject();
-        propertiesObject.put("currency", "USD");
         if (purchaseEventProperties != null) {
-            propertiesObject.put("value", purchaseEventProperties.getUsdPayout());
+            propertiesObject.put("currency", purchaseEventProperties.getConversionCurrency());
+            propertiesObject.put("value", purchaseEventProperties.getPayout());
             putIfHasText(propertiesObject, "order_id", purchaseEventProperties.getOrderId());
             putIfHasText(propertiesObject, "customer_type", purchaseEventProperties.getCustomerType());
             putIfHasText(propertiesObject, "shop_id", purchaseEventProperties.getShopId());
@@ -129,12 +129,16 @@ public class TiktokEventsApiClient {
     }
 
     private JSONObject buildContentObject(TiktokPurchaseEventProperties purchaseEventProperties) {
+        boolean hasContentId = hasText(purchaseEventProperties.getContentId());
         boolean hasContentName = hasText(purchaseEventProperties.getContentName());
         boolean hasContentCategory = hasText(purchaseEventProperties.getContentCategory());
-        if (!hasContentName && !hasContentCategory) {
+        if (!hasContentId && !hasContentName && !hasContentCategory) {
             return null;
         }
         JSONObject contentObject = new JSONObject();
+        if (hasContentId) {
+            contentObject.put("content_id", purchaseEventProperties.getContentId().trim());
+        }
         if (hasContentName) {
             contentObject.put("content_name", purchaseEventProperties.getContentName().trim());
         }

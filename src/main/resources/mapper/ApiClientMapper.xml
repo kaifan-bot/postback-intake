@@ -21,6 +21,30 @@
         LIMIT 1
     </select>
 
+    <select id="findById" resultMap="ApiClientResultMap">
+        SELECT id, access_key, channel, status, allowed_ips, created_at, last_used_at
+        FROM api_client
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findAll" resultMap="ApiClientResultMap">
+        SELECT id, access_key, channel, status, allowed_ips, created_at, last_used_at
+        FROM api_client
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO api_client (access_key, channel, status, allowed_ips, created_at, last_used_at)
+        VALUES (#{accessKey}, #{channel}, #{status}, #{allowedIps}, #{createdAt}, #{lastUsedAt})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE api_client
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
     <update id="updateLastUsedAt">
         UPDATE api_client
         SET last_used_at = #{lastUsedAt}

@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     id                           BIGINT         NOT NULL AUTO_INCREMENT PRIMARY KEY,
     api_client_id                BIGINT         NOT NULL,
     request_id                   VARCHAR(64)    NOT NULL,
+    -- 我们自己生成的事件 ID，回传 TikTok 时作为 event_id
+    event_id                     VARCHAR(36)    NOT NULL,
     conversion_id                VARCHAR(128)   NOT NULL,
     order_id                     VARCHAR(128)   DEFAULT NULL,
     offer_id                     VARCHAR(128)   DEFAULT NULL,
@@ -21,8 +23,13 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     datetime_conversion_updated  DATETIME(3)    DEFAULT NULL,
     -- Involve 原始状态文本（仅业务 A 入库写入）；不是 TikTok 同步结果
     status                       VARCHAR(64)    NOT NULL,
-    usd_payout                   DECIMAL(18, 6) NOT NULL,
+    usd_payout                   DECIMAL(18, 6) DEFAULT NULL,
     usd_sale_amount              DECIMAL(18, 6) DEFAULT NULL,
+    payout_local                 DECIMAL(18, 6) DEFAULT NULL,
+    sale_amount_local            DECIMAL(18, 6) DEFAULT NULL,
+    conversion_currency          VARCHAR(8)     DEFAULT NULL,
+    -- 推广主键。Involve 入库时从 aff_sub 写入。
+    channel_user                 VARCHAR(128)   DEFAULT NULL,
     affiliate_sub1               VARCHAR(255)   DEFAULT NULL,
     affiliate_sub2               VARCHAR(255)   DEFAULT NULL,
     affiliate_sub3               VARCHAR(255)   DEFAULT NULL,
@@ -32,7 +39,6 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     advertiser_sub3              VARCHAR(255)   DEFAULT NULL,
     advertiser_sub4              VARCHAR(255)   DEFAULT NULL,
     advertiser_sub5              VARCHAR(255)   DEFAULT NULL,
-    offer_status                 VARCHAR(64)    DEFAULT NULL,
     -- PB 入库时匹配 tiktok_ad_click 后写入。不是 Involve 宏。
     click_id                     VARCHAR(64)    DEFAULT NULL,
     ttclid                       VARCHAR(1024)  DEFAULT NULL,
@@ -45,12 +51,27 @@ CREATE TABLE IF NOT EXISTS involve_conversion (
     synced_at                    DATETIME(3)    DEFAULT NULL,
     -- 同步结果枚举：null=等待 pending；none=业务 B 通知成功；not_required=无需通知；failed=业务 B 通知失败
     sync_error                   VARCHAR(32)    DEFAULT NULL,
+    -- 跳过发送的原因，例如 promotion_not_configured。pending/synced 时为空
+    sync_skip_reason             VARCHAR(64)    DEFAULT NULL,
+    -- 发送失败的原因，例如 missing_tiktok_access_token。仅 sync_status=failed 时有值
+    sync_fail_reason             VARCHAR(64)    DEFAULT NULL,
+    -- 发送失败的补充说明，例如 TikTok 返回码。仅 sync_status=failed 时有值
+    sync_fail_detail             VARCHAR(512)   DEFAULT NULL,
+    -- Shein 负数冲正：记下冲掉这条正数转化的负数 conversion_id
+    reversed_by_conversion_id    VARCHAR(128)   DEFAULT NULL,
+    reversed_at                  DATETIME(3)    DEFAULT NULL,
     created_at                   DATETIME(3)    NOT NULL,
     updated_at                   DATETIME(3)    NOT NULL,
-    UNIQUE KEY uk_involve_conversion_conversion_id (conversion_id),
+    UNIQUE KEY uk_involve_conversion_event_id (event_id),
+    UNIQUE KEY uk_involve_conversion_conversion_status (conversion_id, status),
+    KEY idx_involve_conversion_conversion_id (conversion_id),
     KEY idx_involve_conversion_affiliate_sub1 (affiliate_sub1),
+    KEY idx_involve_conversion_channel_user (channel_user),
     KEY idx_involve_conversion_sync_status_updated (sync_status, updated_at),
-    KEY idx_involve_conversion_pending_notify (sync_status, datetime_conversion, id)
+    KEY idx_involve_conversion_pending_notify (sync_status, datetime_conversion, id),
+    KEY idx_involve_conversion_order_item (order_id, advertiser_sub2),
+    KEY idx_involve_conversion_skip_reason (sync_status, sync_skip_reason, channel_user),
+    KEY idx_involve_conversion_fail_reason (sync_status, sync_fail_reason)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
@@ -62,6 +83,10 @@ CREATE TABLE IF NOT EXISTS channel_promotion_link_record (
     affiliate_sub2_meaning        VARCHAR(64)  DEFAULT NULL,
     affiliate_sub3_meaning        VARCHAR(64)  DEFAULT NULL,
     affiliate_sub4_meaning        VARCHAR(64)  DEFAULT NULL,
+    -- Involve offer_id。用来核对这条推广对应哪个 offer。
+    offer_id                      VARCHAR(128) DEFAULT NULL,
+    -- 最终广告主，人工选择：shopee / shein / tiktok_shop。发送时按这个组装字段。
+    final_advertiser              VARCHAR(64)  DEFAULT NULL,
     tiktok_advertiser_id          VARCHAR(128) DEFAULT NULL,
     tiktok_event_source_id        VARCHAR(128) DEFAULT NULL,
     -- 这条推广自己的 TikTok Events API Access Token

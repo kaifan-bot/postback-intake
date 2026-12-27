@@ -2,21 +2,25 @@ package biz.bidderdesk.postback.service;
 
 import biz.bidderdesk.postback.click.service.TiktokClickMatchService;
 import biz.bidderdesk.postback.domain.ApiClient;
-import biz.bidderdesk.postback.domain.ClickMatchStatus;
 import biz.bidderdesk.postback.domain.InvolveConversion;
 import biz.bidderdesk.postback.domain.SyncErrorCode;
+import biz.bidderdesk.postback.domain.SyncSkipReason;
 import biz.bidderdesk.postback.domain.SyncStatus;
 import biz.bidderdesk.postback.mapper.InvolveConversionMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
-public class InvolvePostbackIngestService {
+public class InvolvePostbackIngestService implements PostbackIngestService {
+
+    public static final String PLATFORM = "involve";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InvolvePostbackIngestService.class);
 
@@ -24,87 +28,87 @@ public class InvolvePostbackIngestService {
     private final InvolveConversionStatusResolver involveConversionStatusResolver;
     private final InvolveConversionMapper involveConversionMapper;
     private final TiktokClickMatchService tiktokClickMatchService;
+    private final SheinConversionReversalService sheinConversionReversalService;
 
     public InvolvePostbackIngestService(InvolvePostbackParameterParser involvePostbackParameterParser,
                                         InvolveConversionStatusResolver involveConversionStatusResolver,
                                         InvolveConversionMapper involveConversionMapper,
-                                        TiktokClickMatchService tiktokClickMatchService) {
+                                        TiktokClickMatchService tiktokClickMatchService,
+                                        SheinConversionReversalService sheinConversionReversalService) {
         this.involvePostbackParameterParser = involvePostbackParameterParser;
         this.involveConversionStatusResolver = involveConversionStatusResolver;
         this.involveConversionMapper = involveConversionMapper;
         this.tiktokClickMatchService = tiktokClickMatchService;
+        this.sheinConversionReversalService = sheinConversionReversalService;
+    }
+
+    @Override
+    public String platform() {
+        return PLATFORM;
+    }
+
+    @Override
+    public String channel() {
+        return ApiClientAdminService.CHANNEL_INVOLVE_POSTBACK;
+    }
+
+    @Override
+    @Transactional
+    public PostbackIngestResult ingest(ApiClient apiClient,
+                                       String requestId,
+                                       Map<String, String> queryParameters) throws PostbackParseException {
+        InvolveConversion involveConversion = ingestInvolve(apiClient, requestId, queryParameters);
+        return new PostbackIngestResult(involveConversion.getConversionId());
     }
 
     @Transactional
-    public InvolveConversion ingest(ApiClient apiClient,
-                                    String requestId,
-                                    Map<String, String> queryParameters) throws InvolvePostbackParseException {
+    public InvolveConversion ingestInvolve(ApiClient apiClient,
+                                           String requestId,
+                                           Map<String, String> queryParameters) throws InvolvePostbackParseException {
         InvolveConversion parsed = involvePostbackParameterParser.parse(queryParameters);
         Instant now = Instant.now();
 
-        InvolveConversion existing = involveConversionMapper.findByConversionId(parsed.getConversionId());
+        InvolveConversion existing = involveConversionMapper.findByConversionIdAndStatus(
+                parsed.getConversionId(), parsed.getStatus());
+        if (existing != null) {
+            LOGGER.info("duplicate involve conversion conversionId={} status={} eventId={}",
+                    existing.getConversionId(), existing.getStatus(), existing.getEventId());
+            return existing;
+        }
+
         SyncStatus resolvedSyncStatus = involveConversionStatusResolver.resolveSyncStatus(parsed.getStatus());
         SyncErrorCode resolvedSyncError = involveConversionStatusResolver.resolveSyncError(parsed.getStatus());
 
-        if (existing == null) {
-            parsed.setApiClientId(apiClient.getId());
-            parsed.setRequestId(requestId);
-            parsed.setSyncStatus(resolvedSyncStatus);
-            parsed.setSyncError(resolvedSyncError);
-            parsed.setCreatedAt(now);
-            parsed.setUpdatedAt(now);
-            tiktokClickMatchService.matchPostbackClick(parsed);
+        parsed.setPlatform(PLATFORM);
+        parsed.setApiClientId(apiClient.getId());
+        parsed.setRequestId(requestId);
+        parsed.setEventId(UUID.randomUUID().toString());
+        parsed.setSyncStatus(resolvedSyncStatus);
+        parsed.setSyncError(resolvedSyncError);
+        parsed.setSyncSkipReason(resolvedSyncStatus == SyncStatus.skipped
+                ? SyncSkipReason.status_not_eligible
+                : null);
+        parsed.setSyncFailReason(null);
+        parsed.setSyncFailDetail(null);
+        parsed.setCreatedAt(now);
+        parsed.setUpdatedAt(now);
+        tiktokClickMatchService.matchPostbackClick(parsed);
+        try {
             involveConversionMapper.insert(parsed);
-            LOGGER.info("inserted involve conversion conversionId={} syncStatus={} clickMatchStatus={}",
-                    parsed.getConversionId(), parsed.getSyncStatus(), parsed.getClickMatchStatus());
-            return parsed;
+        } catch (DataIntegrityViolationException duplicateException) {
+            InvolveConversion duplicated = involveConversionMapper.findByConversionIdAndStatus(
+                    parsed.getConversionId(), parsed.getStatus());
+            if (duplicated != null) {
+                LOGGER.info("duplicate involve conversion after insert conversionId={} status={} eventId={}",
+                        duplicated.getConversionId(), duplicated.getStatus(), duplicated.getEventId());
+                return duplicated;
+            }
+            throw duplicateException;
         }
-
-        boolean alreadyMatched = existing.getClickMatchStatus() == ClickMatchStatus.matched;
-        applyBusinessFields(existing, parsed);
-        existing.setApiClientId(apiClient.getId());
-        existing.setRequestId(requestId);
-        existing.setUpdatedAt(now);
-        if (!alreadyMatched) {
-            tiktokClickMatchService.matchPostbackClick(existing);
-        }
-
-        if (existing.getSyncStatus() == SyncStatus.synced) {
-            // 已经回传过的记录保持 synced，后续 Approved / Rejected 只刷新 Involve 字段。
-            existing.setSyncError(SyncErrorCode.none);
-        } else if (resolvedSyncStatus == SyncStatus.pending) {
-            existing.setSyncStatus(SyncStatus.pending);
-            // 等待业务 B，通知完成前不写同步结果。
-            existing.setSyncError(null);
-        } else {
-            existing.setSyncStatus(SyncStatus.skipped);
-            existing.setSyncError(SyncErrorCode.not_required);
-        }
-
-        involveConversionMapper.updateByConversionId(existing);
-        LOGGER.info("updated involve conversion conversionId={} syncStatus={} clickMatchStatus={}",
-                existing.getConversionId(), existing.getSyncStatus(), existing.getClickMatchStatus());
-        return existing;
-    }
-
-    private void applyBusinessFields(InvolveConversion target, InvolveConversion source) {
-        target.setOrderId(source.getOrderId());
-        target.setOfferId(source.getOfferId());
-        target.setOfferName(source.getOfferName());
-        target.setDatetimeConversion(source.getDatetimeConversion());
-        target.setDatetimeConversionUpdated(source.getDatetimeConversionUpdated());
-        target.setStatus(source.getStatus());
-        target.setUsdPayout(source.getUsdPayout());
-        target.setUsdSaleAmount(source.getUsdSaleAmount());
-        target.setAffiliateSub1(source.getAffiliateSub1());
-        target.setAffiliateSub2(source.getAffiliateSub2());
-        target.setAffiliateSub3(source.getAffiliateSub3());
-        target.setAffiliateSub4(source.getAffiliateSub4());
-        target.setAdvertiserSub1(source.getAdvertiserSub1());
-        target.setAdvertiserSub2(source.getAdvertiserSub2());
-        target.setAdvertiserSub3(source.getAdvertiserSub3());
-        target.setAdvertiserSub4(source.getAdvertiserSub4());
-        target.setAdvertiserSub5(source.getAdvertiserSub5());
-        target.setOfferStatus(source.getOfferStatus());
+        sheinConversionReversalService.applyAfterIngest(parsed, now);
+        LOGGER.info("inserted involve conversion conversionId={} status={} eventId={} syncStatus={} clickMatchStatus={}",
+                parsed.getConversionId(), parsed.getStatus(), parsed.getEventId(),
+                parsed.getSyncStatus(), parsed.getClickMatchStatus());
+        return parsed;
     }
 }

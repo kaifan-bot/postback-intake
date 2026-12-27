@@ -2,6 +2,9 @@ package biz.bidderdesk.postback.notify.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @ConfigurationProperties(prefix = "postback.notify")
 public class TiktokNotifyProperties {
 
@@ -10,6 +13,11 @@ public class TiktokNotifyProperties {
     private int lookbackDays = 7;
     private int batchSize = 500;
     private int maxBatchesPerRun = 20;
+    /**
+     * 已知的 Shein Involve offer_id。为空时先用 offer_name 识别。
+     */
+    private List<String> sheinOfferIds = new ArrayList<String>();
+    private String sheinOfferNameKeyword = "Shein";
     private TiktokClientProperties tiktok = new TiktokClientProperties();
 
     public boolean isEnabled() {
@@ -50,6 +58,22 @@ public class TiktokNotifyProperties {
 
     public void setMaxBatchesPerRun(int maxBatchesPerRun) {
         this.maxBatchesPerRun = maxBatchesPerRun;
+    }
+
+    public List<String> getSheinOfferIds() {
+        return sheinOfferIds;
+    }
+
+    public void setSheinOfferIds(List<String> sheinOfferIds) {
+        this.sheinOfferIds = sheinOfferIds;
+    }
+
+    public String getSheinOfferNameKeyword() {
+        return sheinOfferNameKeyword;
+    }
+
+    public void setSheinOfferNameKeyword(String sheinOfferNameKeyword) {
+        this.sheinOfferNameKeyword = sheinOfferNameKeyword;
     }
 
     public TiktokClientProperties getTiktok() {

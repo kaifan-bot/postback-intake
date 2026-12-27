@@ -13,6 +13,8 @@
         <result property="affiliateSub2Meaning" column="affiliate_sub2_meaning"/>
         <result property="affiliateSub3Meaning" column="affiliate_sub3_meaning"/>
         <result property="affiliateSub4Meaning" column="affiliate_sub4_meaning"/>
+        <result property="offerId" column="offer_id"/>
+        <result property="finalAdvertiser" column="final_advertiser"/>
         <result property="tiktokAdvertiserId" column="tiktok_advertiser_id"/>
         <result property="tiktokEventSourceId" column="tiktok_event_source_id"/>
         <result property="tiktokAccessToken" column="tiktok_access_token"/>
@@ -27,4 +29,49 @@
         WHERE channel_user = #{channelUser}
         LIMIT 1
     </select>
+
+    <select id="findAll" resultMap="ChannelPromotionLinkRecordResultMap">
+        SELECT *
+        FROM channel_promotion_link_record
+        ORDER BY updated_at DESC, id DESC
+    </select>
+
+    <select id="findMissingOfferId" resultMap="ChannelPromotionLinkRecordResultMap">
+        SELECT *
+        FROM channel_promotion_link_record
+        WHERE offer_id IS NULL OR offer_id = ''
+        ORDER BY updated_at DESC, id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO channel_promotion_link_record (
+            channel_user, traffic_type, status, landing_url_template,
+            affiliate_sub2_meaning, affiliate_sub3_meaning, affiliate_sub4_meaning,
+            offer_id, final_advertiser, tiktok_advertiser_id, tiktok_event_source_id, tiktok_access_token,
+            remark, created_at, updated_at
+        ) VALUES (
+            #{channelUser}, #{trafficType}, #{status}, #{landingUrlTemplate},
+            #{affiliateSub2Meaning}, #{affiliateSub3Meaning}, #{affiliateSub4Meaning},
+            #{offerId}, #{finalAdvertiser}, #{tiktokAdvertiserId}, #{tiktokEventSourceId}, #{tiktokAccessToken},
+            #{remark}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateByChannelUser">
+        UPDATE channel_promotion_link_record
+        SET traffic_type = #{trafficType},
+            status = #{status},
+            landing_url_template = #{landingUrlTemplate},
+            affiliate_sub2_meaning = #{affiliateSub2Meaning},
+            affiliate_sub3_meaning = #{affiliateSub3Meaning},
+            affiliate_sub4_meaning = #{affiliateSub4Meaning},
+            offer_id = #{offerId},
+            final_advertiser = #{finalAdvertiser},
+            tiktok_advertiser_id = #{tiktokAdvertiserId},
+            tiktok_event_source_id = #{tiktokEventSourceId},
+            tiktok_access_token = #{tiktokAccessToken},
+            remark = #{remark},
+            updated_at = #{updatedAt}
+        WHERE channel_user = #{channelUser}
+    </update>
 </mapper>

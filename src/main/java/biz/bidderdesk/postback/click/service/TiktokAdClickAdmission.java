@@ -13,8 +13,7 @@ public class TiktokAdClickAdmission {
 
     public TiktokAdClickRecordDecision decide(String channelUser,
                                               String tiktokClickId,
-                                              ChannelPromotionLinkRecord promotionLinkRecord,
-                                              String landingAffiliateSub) {
+                                              ChannelPromotionLinkRecord promotionLinkRecord) {
         if (!StringUtils.hasText(tiktokClickId)) {
             return TiktokAdClickRecordDecision.MISSING_TIKTOK_CLICK_ID;
         }
@@ -27,17 +26,12 @@ public class TiktokAdClickAdmission {
         if (channelUser.trim().length() > MAXIMUM_CHANNEL_USER_LENGTH) {
             return TiktokAdClickRecordDecision.CHANNEL_USER_TOO_LONG;
         }
-        if (promotionLinkRecord == null
-                || !TiktokConversionNotifyService.PROMOTION_STATUS_ACTIVE
-                .equalsIgnoreCase(promotionLinkRecord.getStatus())) {
-            return TiktokAdClickRecordDecision.PROMOTION_NOT_FOUND;
-        }
-        if (!TiktokConversionNotifyService.TRAFFIC_TYPE_TIKTOK_ADS
+        if (promotionLinkRecord != null
+                && TiktokConversionNotifyService.PROMOTION_STATUS_ACTIVE
+                .equalsIgnoreCase(promotionLinkRecord.getStatus())
+                && !TiktokConversionNotifyService.TRAFFIC_TYPE_TIKTOK_ADS
                 .equalsIgnoreCase(promotionLinkRecord.getTrafficType())) {
             return TiktokAdClickRecordDecision.PROMOTION_NOT_TIKTOK_ADS;
-        }
-        if (!channelUser.trim().equals(landingAffiliateSub == null ? null : landingAffiliateSub.trim())) {
-            return TiktokAdClickRecordDecision.LANDING_AFFILIATE_SUB_MISMATCH;
         }
         return TiktokAdClickRecordDecision.RECORD;
     }

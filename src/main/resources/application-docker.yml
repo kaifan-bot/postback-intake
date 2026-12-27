@@ -7,6 +7,9 @@ spring:
     driver-class-name: com.mysql.jdbc.Driver
 
 postback:
+  admin:
+    access-token: ${POSTBACK_ADMIN_ACCESS_TOKEN:}
+    public-base-url: ${POSTBACK_PUBLIC_BASE_URL:https://track.bidderdesk.com}
   intake:
     billable-statuses:
       - Approved
@@ -17,16 +20,14 @@ postback:
       - Paid
   click:
     click-id-placeholder: "{CLICK_ID}"
-    allowed-landing-host-suffixes:
-      - invl.me
-      - invol.co
-      - involve.asia
   notify:
     enabled: true
     scan-interval-milliseconds: 600000
     lookback-days: 7
     batch-size: 500
     max-batches-per-run: 20
+    shein-offer-name-keyword: Shein
+    shein-offer-ids: []
     tiktok:
       event-name: Purchase
       max-requests-per-second: 25

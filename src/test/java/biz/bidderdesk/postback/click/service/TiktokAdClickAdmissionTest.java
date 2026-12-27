@@ -10,21 +10,21 @@ class TiktokAdClickAdmissionTest {
     private final TiktokAdClickAdmission admission = new TiktokAdClickAdmission();
 
     @Test
-    void recordsOnlyWhenTiktokClickIdAndMatchingPromotionArePresent() {
+    void recordsWhenTiktokClickIdAndChannelUserArePresent() {
         assertEquals(TiktokAdClickRecordDecision.RECORD,
-                admission.decide("sg_sheinbr1", "ttclid-value", tiktokPromotion(), "sg_sheinbr1"));
+                admission.decide("sg_sheinbr1", "ttclid-value", tiktokPromotion()));
+    }
+
+    @Test
+    void recordsWhenPromotionIsNotConfiguredYet() {
+        assertEquals(TiktokAdClickRecordDecision.RECORD,
+                admission.decide("sg_sheinbr1", "ttclid-value", null));
     }
 
     @Test
     void skipsWhenTiktokClickIdMissing() {
         assertEquals(TiktokAdClickRecordDecision.MISSING_TIKTOK_CLICK_ID,
-                admission.decide("sg_sheinbr1", null, tiktokPromotion(), "sg_sheinbr1"));
-    }
-
-    @Test
-    void skipsWhenLandingAffiliateSubDoesNotMatchChannelUser() {
-        assertEquals(TiktokAdClickRecordDecision.LANDING_AFFILIATE_SUB_MISMATCH,
-                admission.decide("sg_sheinbr1", "ttclid-value", tiktokPromotion(), "other-channel"));
+                admission.decide("sg_sheinbr1", null, tiktokPromotion()));
     }
 
     private ChannelPromotionLinkRecord tiktokPromotion() {

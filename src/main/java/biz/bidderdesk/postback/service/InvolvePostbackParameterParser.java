@@ -28,21 +28,31 @@ public class InvolvePostbackParameterParser {
         String conversionId = requiredText(queryParameters, "conversion_id");
         String status = requiredText(queryParameters, "status");
         Instant datetimeConversion = requiredInstant(queryParameters, "datetime_conversion");
-        BigDecimal usdPayout = requiredDecimal(queryParameters, "usd_payout");
+        BigDecimal payoutLocal = optionalDecimal(queryParameters, "payout_local");
+        BigDecimal usdPayout = optionalDecimal(queryParameters, "usd_payout");
+        if (payoutLocal == null && usdPayout == null) {
+            throw new InvolvePostbackParseException("missing_or_blank:payout_local");
+        }
 
         InvolveConversion involveConversion = new InvolveConversion();
         involveConversion.setConversionId(conversionId);
         involveConversion.setStatus(status);
         involveConversion.setDatetimeConversion(datetimeConversion);
+        involveConversion.setPayoutLocal(payoutLocal);
         involveConversion.setUsdPayout(usdPayout);
 
         involveConversion.setOrderId(optionalText(queryParameters, "order_id"));
         involveConversion.setOfferId(optionalText(queryParameters, "offer_id"));
         involveConversion.setOfferName(optionalText(queryParameters, "offer_name"));
         involveConversion.setDatetimeConversionUpdated(optionalInstant(queryParameters, "datetime_conversion_updated"));
+        involveConversion.setSaleAmountLocal(optionalDecimal(queryParameters, "sale_amount_local"));
         involveConversion.setUsdSaleAmount(optionalDecimal(queryParameters, "usd_sale_amount"));
+        involveConversion.setConversionCurrency(optionalText(queryParameters, "conversion_currency"));
 
-        involveConversion.setAffiliateSub1(firstPresent(queryParameters, "aff_sub", "aff_sub1"));
+        String channelUser = firstPresent(queryParameters, "aff_sub", "aff_sub1");
+        involveConversion.setAffiliateSub1(channelUser);
+        involveConversion.setChannelUser(channelUser);
+        involveConversion.setPlatform("involve");
         involveConversion.setAffiliateSub2(optionalText(queryParameters, "aff_sub2"));
         involveConversion.setAffiliateSub3(optionalText(queryParameters, "aff_sub3"));
         involveConversion.setAffiliateSub4(optionalText(queryParameters, "aff_sub4"));
@@ -52,7 +62,6 @@ public class InvolvePostbackParameterParser {
         involveConversion.setAdvertiserSub3(optionalText(queryParameters, "adv_sub3"));
         involveConversion.setAdvertiserSub4(optionalText(queryParameters, "adv_sub4"));
         involveConversion.setAdvertiserSub5(optionalText(queryParameters, "adv_sub5"));
-        involveConversion.setOfferStatus(optionalText(queryParameters, "offer_status"));
 
         return involveConversion;
     }
@@ -80,16 +89,6 @@ public class InvolvePostbackParameterParser {
             return null;
         }
         return value.trim();
-    }
-
-    private BigDecimal requiredDecimal(Map<String, String> queryParameters, String parameterName)
-            throws InvolvePostbackParseException {
-        String value = requiredText(queryParameters, parameterName);
-        try {
-            return new BigDecimal(value);
-        } catch (NumberFormatException exception) {
-            throw new InvolvePostbackParseException("invalid_decimal:" + parameterName);
-        }
     }
 
     private BigDecimal optionalDecimal(Map<String, String> queryParameters, String parameterName)

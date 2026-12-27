@@ -5,6 +5,7 @@ target/
 .project
 .settings/
 logs/
+ops-dist/
 *.log
 .DS_Store
 application-local.yml

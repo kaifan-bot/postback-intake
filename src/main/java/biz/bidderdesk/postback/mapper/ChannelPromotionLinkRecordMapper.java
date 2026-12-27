@@ -8,4 +8,12 @@ import org.apache.ibatis.annotations.Param;
 public interface ChannelPromotionLinkRecordMapper {
 
     ChannelPromotionLinkRecord findByChannelUser(@Param("channelUser") String channelUser);
+
+    java.util.List<ChannelPromotionLinkRecord> findAll();
+
+    java.util.List<ChannelPromotionLinkRecord> findMissingOfferId();
+
+    int insert(ChannelPromotionLinkRecord promotionLinkRecord);
+
+    int updateByChannelUser(ChannelPromotionLinkRecord promotionLinkRecord);
 }

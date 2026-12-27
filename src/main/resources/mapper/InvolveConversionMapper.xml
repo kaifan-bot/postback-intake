@@ -7,6 +7,7 @@
         <id property="id" column="id"/>
         <result property="apiClientId" column="api_client_id"/>
         <result property="requestId" column="request_id"/>
+        <result property="eventId" column="event_id"/>
         <result property="conversionId" column="conversion_id"/>
         <result property="orderId" column="order_id"/>
         <result property="offerId" column="offer_id"/>
@@ -16,6 +17,10 @@
         <result property="status" column="status"/>
         <result property="usdPayout" column="usd_payout"/>
         <result property="usdSaleAmount" column="usd_sale_amount"/>
+        <result property="payoutLocal" column="payout_local"/>
+        <result property="saleAmountLocal" column="sale_amount_local"/>
+        <result property="conversionCurrency" column="conversion_currency"/>
+        <result property="channelUser" column="channel_user"/>
         <result property="affiliateSub1" column="affiliate_sub1"/>
         <result property="affiliateSub2" column="affiliate_sub2"/>
         <result property="affiliateSub3" column="affiliate_sub3"/>
@@ -25,7 +30,6 @@
         <result property="advertiserSub3" column="advertiser_sub3"/>
         <result property="advertiserSub4" column="advertiser_sub4"/>
         <result property="advertiserSub5" column="advertiser_sub5"/>
-        <result property="offerStatus" column="offer_status"/>
         <result property="clickId" column="click_id"/>
         <result property="tiktokClickId" column="ttclid"/>
         <result property="clientIpAddress" column="client_ip"/>
@@ -34,69 +38,67 @@
         <result property="syncStatus" column="sync_status"/>
         <result property="syncedAt" column="synced_at"/>
         <result property="syncError" column="sync_error"/>
+        <result property="syncSkipReason" column="sync_skip_reason"/>
+        <result property="syncFailReason" column="sync_fail_reason"/>
+        <result property="syncFailDetail" column="sync_fail_detail"/>
+        <result property="reversedByConversionId" column="reversed_by_conversion_id"/>
+        <result property="reversedAt" column="reversed_at"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
+
+    <select id="findById" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
 
     <select id="findByConversionId" resultMap="InvolveConversionResultMap">
         SELECT *
         FROM involve_conversion
         WHERE conversion_id = #{conversionId}
+        ORDER BY id DESC
         LIMIT 1
+    </select>
+
+    <select id="findByConversionIdAndStatus" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE conversion_id = #{conversionId}
+          AND status = #{status}
+        LIMIT 1
+    </select>
+
+    <select id="countSyncedByConversionId" resultType="int">
+        SELECT COUNT(*)
+        FROM involve_conversion
+        WHERE conversion_id = #{conversionId}
+          AND sync_status = 'synced'
+          AND id &lt;&gt; #{excludedId}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO involve_conversion (
-            api_client_id, request_id, conversion_id, order_id, offer_id, offer_name,
+            api_client_id, request_id, event_id, conversion_id, order_id, offer_id, offer_name,
             datetime_conversion, datetime_conversion_updated, status,
-            usd_payout, usd_sale_amount,
+            usd_payout, usd_sale_amount, payout_local, sale_amount_local, conversion_currency, channel_user,
             affiliate_sub1, affiliate_sub2, affiliate_sub3, affiliate_sub4,
             advertiser_sub1, advertiser_sub2, advertiser_sub3, advertiser_sub4, advertiser_sub5,
-            offer_status, click_id, ttclid, client_ip, user_agent, click_match_status,
-            sync_status, synced_at, sync_error, created_at, updated_at
+            click_id, ttclid, client_ip, user_agent, click_match_status,
+            sync_status, synced_at, sync_error, sync_skip_reason, sync_fail_reason, sync_fail_detail,
+            created_at, updated_at
         ) VALUES (
-            #{apiClientId}, #{requestId}, #{conversionId}, #{orderId}, #{offerId}, #{offerName},
+            #{apiClientId}, #{requestId}, #{eventId}, #{conversionId}, #{orderId}, #{offerId}, #{offerName},
             #{datetimeConversion}, #{datetimeConversionUpdated}, #{status},
-            #{usdPayout}, #{usdSaleAmount},
+            #{usdPayout}, #{usdSaleAmount}, #{payoutLocal}, #{saleAmountLocal}, #{conversionCurrency}, #{channelUser},
             #{affiliateSub1}, #{affiliateSub2}, #{affiliateSub3}, #{affiliateSub4},
             #{advertiserSub1}, #{advertiserSub2}, #{advertiserSub3}, #{advertiserSub4}, #{advertiserSub5},
-            #{offerStatus}, #{clickId}, #{tiktokClickId}, #{clientIpAddress}, #{userAgent}, #{clickMatchStatus},
-            #{syncStatus}, #{syncedAt}, #{syncError}, #{createdAt}, #{updatedAt}
+            #{clickId}, #{tiktokClickId}, #{clientIpAddress}, #{userAgent}, #{clickMatchStatus},
+            #{syncStatus}, #{syncedAt}, #{syncError}, #{syncSkipReason}, #{syncFailReason}, #{syncFailDetail},
+            #{createdAt}, #{updatedAt}
         )
     </insert>
-
-    <update id="updateByConversionId">
-        UPDATE involve_conversion
-        SET api_client_id = #{apiClientId},
-            request_id = #{requestId},
-            order_id = #{orderId},
-            offer_id = #{offerId},
-            offer_name = #{offerName},
-            datetime_conversion = #{datetimeConversion},
-            datetime_conversion_updated = #{datetimeConversionUpdated},
-            status = #{status},
-            usd_payout = #{usdPayout},
-            usd_sale_amount = #{usdSaleAmount},
-            affiliate_sub1 = #{affiliateSub1},
-            affiliate_sub2 = #{affiliateSub2},
-            affiliate_sub3 = #{affiliateSub3},
-            affiliate_sub4 = #{affiliateSub4},
-            advertiser_sub1 = #{advertiserSub1},
-            advertiser_sub2 = #{advertiserSub2},
-            advertiser_sub3 = #{advertiserSub3},
-            advertiser_sub4 = #{advertiserSub4},
-            advertiser_sub5 = #{advertiserSub5},
-            offer_status = #{offerStatus},
-            click_id = #{clickId},
-            ttclid = #{tiktokClickId},
-            client_ip = #{clientIpAddress},
-            user_agent = #{userAgent},
-            click_match_status = #{clickMatchStatus},
-            sync_status = #{syncStatus},
-            sync_error = #{syncError},
-            updated_at = #{updatedAt}
-        WHERE conversion_id = #{conversionId}
-    </update>
 
     <select id="findPendingForNotify" resultMap="InvolveConversionResultMap">
         SELECT *
@@ -107,11 +109,177 @@
         LIMIT #{batchSize}
     </select>
 
+    <select id="findPositiveByOrderAndItem" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE order_id = #{orderId}
+          AND advertiser_sub2 = #{advertiserSub2}
+          AND conversion_id &lt;&gt; #{excludedConversionId}
+          AND (
+            (payout_local IS NOT NULL AND payout_local &gt;= 0 AND (sale_amount_local IS NULL OR sale_amount_local &gt;= 0))
+            OR (payout_local IS NULL AND usd_payout &gt;= 0 AND (usd_sale_amount IS NULL OR usd_sale_amount &gt;= 0))
+          )
+          AND reversed_by_conversion_id IS NULL
+        ORDER BY datetime_conversion ASC, id ASC
+    </select>
+
+    <select id="findNegativeByOrderAndItem" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        WHERE order_id = #{orderId}
+          AND advertiser_sub2 = #{advertiserSub2}
+          AND conversion_id &lt;&gt; #{excludedConversionId}
+          AND (
+            (payout_local IS NOT NULL AND (
+              payout_local &lt; 0
+              OR (sale_amount_local IS NOT NULL AND sale_amount_local &lt; 0)
+            ))
+            OR (payout_local IS NULL AND (
+              usd_payout &lt; 0
+              OR (usd_sale_amount IS NOT NULL AND usd_sale_amount &lt; 0)
+            ))
+          )
+        ORDER BY datetime_conversion ASC, id ASC
+    </select>
+
+    <update id="markReversed">
+        UPDATE involve_conversion
+        SET reversed_by_conversion_id = #{reversedByConversionId},
+            reversed_at = #{reversedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND reversed_by_conversion_id IS NULL
+    </update>
+
     <update id="updateSyncOutcome">
         UPDATE involve_conversion
         SET sync_status = #{syncStatus},
             sync_error = #{syncError},
+            sync_skip_reason = #{syncSkipReason},
+            sync_fail_reason = #{syncFailReason},
+            sync_fail_detail = #{syncFailDetail},
             synced_at = #{syncedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <update id="requeuePromotionNotConfigured">
+        UPDATE involve_conversion
+        SET sync_status = 'pending',
+            sync_error = NULL,
+            sync_skip_reason = NULL,
+            sync_fail_reason = NULL,
+            sync_fail_detail = NULL,
+            updated_at = #{updatedAt}
+        WHERE channel_user = #{channelUser}
+          AND sync_status = 'skipped'
+          AND sync_skip_reason = 'promotion_not_configured'
+          AND datetime_conversion &gt;= #{lookbackStart}
+          AND (
+            (payout_local IS NOT NULL AND payout_local &gt;= 0 AND (sale_amount_local IS NULL OR sale_amount_local &gt;= 0))
+            OR (payout_local IS NULL AND usd_payout &gt;= 0 AND (usd_sale_amount IS NULL OR usd_sale_amount &gt;= 0))
+          )
+    </update>
+
+    <select id="countPromotionNotConfigured" resultType="int">
+        SELECT COUNT(*)
+        FROM involve_conversion
+        WHERE channel_user = #{channelUser}
+          AND sync_status = 'skipped'
+          AND sync_skip_reason = 'promotion_not_configured'
+          AND datetime_conversion &gt;= #{lookbackStart}
+          AND (
+            (payout_local IS NOT NULL AND payout_local &gt;= 0 AND (sale_amount_local IS NULL OR sale_amount_local &gt;= 0))
+            OR (payout_local IS NULL AND usd_payout &gt;= 0 AND (usd_sale_amount IS NULL OR usd_sale_amount &gt;= 0))
+          )
+    </select>
+
+    <select id="findPromotionNotConfiguredAlerts"
+            resultType="biz.bidderdesk.postback.domain.PromotionNotConfiguredAlert">
+        SELECT channel_user AS channelUser,
+               COUNT(*) AS skippedConversionCount,
+               MIN(datetime_conversion) AS firstConversionAt,
+               MAX(datetime_conversion) AS lastConversionAt
+        FROM involve_conversion
+        WHERE sync_status = 'skipped'
+          AND sync_skip_reason = 'promotion_not_configured'
+          AND datetime_conversion &gt;= #{lookbackStart}
+          AND channel_user IS NOT NULL
+          AND channel_user &lt;&gt; ''
+        GROUP BY channel_user
+        ORDER BY skippedConversionCount DESC, lastConversionAt DESC
+    </select>
+
+    <sql id="conversionSearchWhere">
+        WHERE 1 = 1
+        <if test="conversionId != null and conversionId != ''">
+            AND conversion_id = #{conversionId}
+        </if>
+        <if test="orderId != null and orderId != ''">
+            AND order_id = #{orderId}
+        </if>
+        <if test="offerName != null and offerName != ''">
+            AND offer_name LIKE CONCAT('%', #{offerName}, '%')
+        </if>
+        <if test="channelUser != null and channelUser != ''">
+            AND channel_user = #{channelUser}
+        </if>
+        <if test="involveStatus != null and involveStatus != ''">
+            AND status = #{involveStatus}
+        </if>
+        <if test="syncStatus != null and syncStatus != ''">
+            AND sync_status = #{syncStatus}
+        </if>
+        <if test="clickMatchStatus != null and clickMatchStatus != ''">
+            AND click_match_status = #{clickMatchStatus}
+        </if>
+        <if test="syncSkipReason != null and syncSkipReason != ''">
+            AND sync_skip_reason = #{syncSkipReason}
+        </if>
+        <if test="syncFailReason != null and syncFailReason != ''">
+            AND sync_fail_reason = #{syncFailReason}
+        </if>
+        <if test="conversionStart != null">
+            AND datetime_conversion &gt;= #{conversionStart}
+        </if>
+        <if test="conversionEnd != null">
+            AND datetime_conversion &lt;= #{conversionEnd}
+        </if>
+    </sql>
+
+    <select id="searchConversions" resultMap="InvolveConversionResultMap">
+        SELECT *
+        FROM involve_conversion
+        <include refid="conversionSearchWhere"/>
+        ORDER BY datetime_conversion DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countConversions" resultType="int">
+        SELECT COUNT(*)
+        FROM involve_conversion
+        <include refid="conversionSearchWhere"/>
+    </select>
+
+    <select id="findSyncFailAlerts" resultType="biz.bidderdesk.postback.domain.SyncFailAlert">
+        SELECT sync_fail_reason AS syncFailReason,
+               COUNT(*) AS failedConversionCount,
+               MIN(datetime_conversion) AS firstConversionAt,
+               MAX(datetime_conversion) AS lastConversionAt
+        FROM involve_conversion
+        WHERE sync_status = 'failed'
+          AND datetime_conversion &gt;= #{lookbackStart}
+        GROUP BY sync_fail_reason
+        ORDER BY failedConversionCount DESC, lastConversionAt DESC
+    </select>
+
+    <update id="updateClickMatch">
+        UPDATE involve_conversion
+        SET click_id = #{clickId},
+            ttclid = #{tiktokClickId},
+            client_ip = #{clientIpAddress},
+            user_agent = #{userAgent},
+            click_match_status = #{clickMatchStatus},
             updated_at = #{updatedAt}
         WHERE id = #{id}
     </update>

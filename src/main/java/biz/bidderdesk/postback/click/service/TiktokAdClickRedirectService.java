@@ -1,7 +1,7 @@
 package biz.bidderdesk.postback.click.service;
 
 import biz.bidderdesk.postback.click.config.TiktokClickProperties;
-import biz.bidderdesk.postback.click.support.InvolveLandingUrlEditor;
+import biz.bidderdesk.postback.click.support.LandingUrlEditor;
 import biz.bidderdesk.postback.domain.ChannelPromotionLinkRecord;
 import biz.bidderdesk.postback.domain.TiktokAdClick;
 import biz.bidderdesk.postback.mapper.ChannelPromotionLinkRecordMapper;
@@ -21,45 +21,43 @@ public class TiktokAdClickRedirectService {
     private static final int MAXIMUM_USER_AGENT_LENGTH = 1024;
 
     private final TiktokClickProperties tiktokClickProperties;
-    private final InvolveLandingUrlEditor involveLandingUrlEditor;
+    private final LandingUrlEditor landingUrlEditor;
     private final TiktokAdClickAdmission tiktokAdClickAdmission;
     private final ChannelPromotionLinkRecordMapper channelPromotionLinkRecordMapper;
     private final TiktokAdClickMapper tiktokAdClickMapper;
 
     public TiktokAdClickRedirectService(TiktokClickProperties tiktokClickProperties,
-                                        InvolveLandingUrlEditor involveLandingUrlEditor,
+                                        LandingUrlEditor landingUrlEditor,
                                         TiktokAdClickAdmission tiktokAdClickAdmission,
                                         ChannelPromotionLinkRecordMapper channelPromotionLinkRecordMapper,
                                         TiktokAdClickMapper tiktokAdClickMapper) {
         this.tiktokClickProperties = tiktokClickProperties;
-        this.involveLandingUrlEditor = involveLandingUrlEditor;
+        this.landingUrlEditor = landingUrlEditor;
         this.tiktokAdClickAdmission = tiktokAdClickAdmission;
         this.channelPromotionLinkRecordMapper = channelPromotionLinkRecordMapper;
         this.tiktokAdClickMapper = tiktokAdClickMapper;
     }
 
     /**
-     * @return 要跳转的 Involve 落地页地址；目标地址不允许时返回 null
+     * @return 要跳转的落地页地址；目标地址不允许时返回 null
      */
     public String buildRedirectLocation(String channelUser,
                                         String redirectTarget,
                                         String tiktokClickId,
                                         String clientIpAddress,
                                         String userAgent) {
-        if (!involveLandingUrlEditor.isAllowedLandingUrl(
-                redirectTarget, tiktokClickProperties.getAllowedLandingHostSuffixes())) {
+        if (!landingUrlEditor.isRedirectableLandingUrl(redirectTarget)) {
             LOGGER.warn("tiktok click redirect rejected channelUser={}", channelUser);
             return null;
         }
 
-        String landingAffiliateSub = involveLandingUrlEditor.readAffiliateSub(redirectTarget);
         ChannelPromotionLinkRecord promotionLinkRecord = null;
         if (StringUtils.hasText(channelUser)) {
             promotionLinkRecord = channelPromotionLinkRecordMapper.findByChannelUser(channelUser.trim());
         }
 
         TiktokAdClickRecordDecision decision = tiktokAdClickAdmission.decide(
-                channelUser, tiktokClickId, promotionLinkRecord, landingAffiliateSub);
+                channelUser, tiktokClickId, promotionLinkRecord);
         String clickIdForLanding = "";
         if (decision == TiktokAdClickRecordDecision.RECORD) {
             clickIdForLanding = recordClick(channelUser, tiktokClickId, clientIpAddress, userAgent);
@@ -67,7 +65,7 @@ public class TiktokAdClickRedirectService {
             LOGGER.info("tiktok click not recorded channelUser={} decision={}", channelUser, decision);
         }
 
-        return involveLandingUrlEditor.replaceClickIdPlaceholder(
+        return landingUrlEditor.replaceClickIdPlaceholder(
                 redirectTarget.trim(),
                 tiktokClickProperties.getClickIdPlaceholder(),
                 clickIdForLanding);

@@ -12,6 +12,8 @@ public class ChannelPromotionLinkRecord {
     private String affiliateSub2Meaning;
     private String affiliateSub3Meaning;
     private String affiliateSub4Meaning;
+    private String offerId;
+    private String finalAdvertiser;
     private String tiktokAdvertiserId;
     private String tiktokEventSourceId;
     private String tiktokAccessToken;
@@ -81,6 +83,22 @@ public class ChannelPromotionLinkRecord {
 
     public void setAffiliateSub4Meaning(String affiliateSub4Meaning) {
         this.affiliateSub4Meaning = affiliateSub4Meaning;
+    }
+
+    public String getOfferId() {
+        return offerId;
+    }
+
+    public void setOfferId(String offerId) {
+        this.offerId = offerId;
+    }
+
+    public String getFinalAdvertiser() {
+        return finalAdvertiser;
+    }
+
+    public void setFinalAdvertiser(String finalAdvertiser) {
+        this.finalAdvertiser = finalAdvertiser;
     }
 
     public String getTiktokAdvertiserId() {
