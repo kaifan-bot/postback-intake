@@ -1,0 +1,72 @@
+package biz.bidderdesk.postback.service;
+
+import biz.bidderdesk.postback.mapper.InvolveConversionMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.time.Instant;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class InvolveConversionAdminServiceTest {
+
+    private InvolveConversionMapper involveConversionMapper;
+    private InvolveConversionAdminService involveConversionAdminService;
+
+    @BeforeEach
+    void setUp() {
+        involveConversionMapper = mock(InvolveConversionMapper.class);
+        involveConversionAdminService = new InvolveConversionAdminService(involveConversionMapper);
+        when(involveConversionMapper.countConversions(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(0);
+        when(involveConversionMapper.searchConversions(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(Collections.emptyList());
+    }
+
+    @Test
+    void utcPlusEightDateRangeUsesShanghaiDayBounds() {
+        involveConversionAdminService.search(
+                null, null, null, null, null, null, null, null, null,
+                "2026-12-25", "2026-12-25", "UTC+8", 1, 20);
+
+        ArgumentCaptor<Instant> startCaptor = ArgumentCaptor.forClass(Instant.class);
+        ArgumentCaptor<Instant> endCaptor = ArgumentCaptor.forClass(Instant.class);
+        verify(involveConversionMapper).countConversions(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                startCaptor.capture(), endCaptor.capture());
+        assertEquals(Instant.parse("2026-12-24T16:00:00Z"), startCaptor.getValue());
+        assertEquals(Instant.parse("2026-12-25T15:59:59.999999999Z"), endCaptor.getValue());
+    }
+
+    @Test
+    void utcPlusZeroDateRangeUsesUtcDayBounds() {
+        involveConversionAdminService.search(
+                null, null, null, null, null, null, null, null, null,
+                "2026-12-25", "2026-12-25", "UTC+0", 1, 20);
+
+        ArgumentCaptor<Instant> startCaptor = ArgumentCaptor.forClass(Instant.class);
+        ArgumentCaptor<Instant> endCaptor = ArgumentCaptor.forClass(Instant.class);
+        verify(involveConversionMapper).countConversions(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                startCaptor.capture(), endCaptor.capture());
+        assertEquals(Instant.parse("2026-12-25T00:00:00Z"), startCaptor.getValue());
+        assertEquals(Instant.parse("2026-12-25T23:59:59.999999999Z"), endCaptor.getValue());
+    }
+
+    @Test
+    void unsupportedTimeZoneIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> involveConversionAdminService.search(
+                null, null, null, null, null, null, null, null, null,
+                "2026-12-25", "2026-12-25", "UTC+9", 1, 20));
+    }
+}

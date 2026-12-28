@@ -36,12 +36,14 @@ public class InvolveConversionAdminService {
                                          String syncFailReason,
                                          String conversionStartDate,
                                          String conversionEndDate,
+                                         String conversionTimeZone,
                                          Integer pageNumber,
                                          Integer pageSize) {
         int resolvedPageNumber = pageNumber == null || pageNumber < 1 ? 1 : pageNumber;
         int resolvedPageSize = pageSize == null || pageSize < 1 ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAXIMUM_PAGE_SIZE);
-        Instant conversionStart = startOfDay(conversionStartDate);
-        Instant conversionEnd = endOfDay(conversionEndDate);
+        ZoneId zoneId = resolveTimeZone(conversionTimeZone);
+        Instant conversionStart = startOfDay(conversionStartDate, zoneId);
+        Instant conversionEnd = endOfDay(conversionEndDate, zoneId);
         int offset = (resolvedPageNumber - 1) * resolvedPageSize;
 
         int totalCount = involveConversionMapper.countConversions(
@@ -84,18 +86,29 @@ public class InvolveConversionAdminService {
         return involveConversion;
     }
 
-    private Instant startOfDay(String dateText) {
-        if (!StringUtils.hasText(dateText)) {
-            return null;
+    private ZoneId resolveTimeZone(String conversionTimeZone) {
+        if (!StringUtils.hasText(conversionTimeZone) || "UTC+8".equals(conversionTimeZone.trim())
+                || "Asia/Shanghai".equals(conversionTimeZone.trim())) {
+            return DISPLAY_ZONE;
         }
-        return LocalDate.parse(dateText.trim()).atStartOfDay(DISPLAY_ZONE).toInstant();
+        if ("UTC+0".equals(conversionTimeZone.trim()) || "UTC".equals(conversionTimeZone.trim())) {
+            return ZoneId.of("UTC");
+        }
+        throw new IllegalArgumentException("时区只支持 UTC+0 和 UTC+8");
     }
 
-    private Instant endOfDay(String dateText) {
+    private Instant startOfDay(String dateText, ZoneId zoneId) {
         if (!StringUtils.hasText(dateText)) {
             return null;
         }
-        return LocalDate.parse(dateText.trim()).plusDays(1).atStartOfDay(DISPLAY_ZONE).minusNanos(1).toInstant();
+        return LocalDate.parse(dateText.trim()).atStartOfDay(zoneId).toInstant();
+    }
+
+    private Instant endOfDay(String dateText, ZoneId zoneId) {
+        if (!StringUtils.hasText(dateText)) {
+            return null;
+        }
+        return LocalDate.parse(dateText.trim()).plusDays(1).atStartOfDay(zoneId).minusNanos(1).toInstant();
     }
 
     private String trimToNull(String value) {

@@ -188,6 +188,7 @@ public class AdminApiController {
             @RequestParam(value = "syncFailReason", required = false) String syncFailReason,
             @RequestParam(value = "conversionStartDate", required = false) String conversionStartDate,
             @RequestParam(value = "conversionEndDate", required = false) String conversionEndDate,
+            @RequestParam(value = "conversionTimeZone", required = false) String conversionTimeZone,
             @RequestParam(value = "pageNumber", required = false) Integer pageNumber,
             @RequestParam(value = "pageSize", required = false) Integer pageSize) {
         ResponseEntity<?> unauthorized = adminApiAuthService.rejectIfUnauthorized(adminAccessToken);
@@ -198,7 +199,7 @@ public class AdminApiController {
             ConversionPageResponse response = involveConversionAdminService.search(
                     conversionId, orderId, offerName, channelUser, involveStatus, syncStatus,
                     clickMatchStatus, syncSkipReason, syncFailReason,
-                    conversionStartDate, conversionEndDate, pageNumber, pageSize);
+                    conversionStartDate, conversionEndDate, conversionTimeZone, pageNumber, pageSize);
             return ResponseEntity.ok(response);
         } catch (Exception exception) {
             return ResponseEntity.badRequest().body(adminApiAuthService.errorBody("筛选条件不正确"));

@@ -41,6 +41,10 @@ public class AdminOptionCatalogService {
                 new AdminOption("ttclid", "TikTok 点击 ID", "Involve 回传时，系统从这个槽位直接读取 ttclid。"),
                 new AdminOption("campaign_info", "广告计划信息", "这个槽位只记录广告计划信息，不用于点击匹配。")
         ));
+        options.put("conversionTimeZones", Arrays.asList(
+                new AdminOption("UTC+8", "UTC+8", "按北京时间切天，转化时间也按 UTC+8 显示。"),
+                new AdminOption("UTC+0", "UTC+0", "按 UTC 切天，转化时间也按 UTC+0 显示。")
+        ));
         options.put("involveStatuses", Arrays.asList(
                 new AdminOption("Pending", "Pending", "Involve 已记录下单，尚未最终确认。"),
                 new AdminOption("Approved", "Approved", "Involve 已确认转化。"),
