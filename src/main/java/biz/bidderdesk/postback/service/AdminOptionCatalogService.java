@@ -39,7 +39,8 @@ public class AdminOptionCatalogService {
                 new AdminOption("unused", "不使用", "这个槽位不参与点击匹配。"),
                 new AdminOption("click_id", "我们的点击 ID", "Involve 回传时，系统从这个槽位读取我们生成的 click_id，再去点击表匹配 ttclid。"),
                 new AdminOption("ttclid", "TikTok 点击 ID", "Involve 回传时，系统从这个槽位直接读取 ttclid。"),
-                new AdminOption("campaign_info", "广告计划信息", "这个槽位只记录广告计划信息，不用于点击匹配。")
+                new AdminOption("campaign_info", "广告计划信息", "这个槽位只记录广告计划信息，不用于点击匹配。"),
+                new AdminOption("device_advertising_id", "设备广告 ID", "这个槽位记录 IDFA 和 GAID，不用于点击匹配。")
         ));
         options.put("conversionTimeZones", Arrays.asList(
                 new AdminOption("UTC+8", "UTC+8", "按北京时间切天，转化时间也按 UTC+8 显示。"),

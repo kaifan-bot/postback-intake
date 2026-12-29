@@ -30,6 +30,7 @@ public class ChannelPromotionLinkService {
 
     public static final String PROMOTION_STATUS_DISABLED = "disabled";
     public static final String MEANING_CAMPAIGN_INFO = "campaign_info";
+    public static final String MEANING_DEVICE_ADVERTISING_ID = "device_advertising_id";
     public static final String MEANING_UNUSED = "unused";
     public static final String FINAL_ADVERTISER_SHOPEE = "shopee";
     public static final String FINAL_ADVERTISER_SHEIN = "shein";
@@ -39,7 +40,8 @@ public class ChannelPromotionLinkService {
             MEANING_UNUSED,
             PromotionAffiliateFieldResolver.MEANING_CLICK_ID,
             PromotionAffiliateFieldResolver.MEANING_TIKTOK_CLICK_ID,
-            MEANING_CAMPAIGN_INFO
+            MEANING_CAMPAIGN_INFO,
+            MEANING_DEVICE_ADVERTISING_ID
     ));
     private static final Set<String> ALLOWED_FINAL_ADVERTISERS = new HashSet<String>(Arrays.asList(
             FINAL_ADVERTISER_SHOPEE,

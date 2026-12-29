@@ -53,6 +53,7 @@ class ChannelPromotionLinkServiceTest {
         ChannelPromotionSaveResponse response = promotionLinkService.save(promotion);
 
         verify(promotionMapper).insert(promotion);
+        assertEquals("device_advertising_id", promotion.getAffiliateSub4Meaning());
         verify(conversionRecordStore).requeuePromotionNotConfigured(eq("sg_sheinbr1"), any(Instant.class), any(Instant.class));
         assertEquals(3, response.getRequeuedConversionCount());
         assertEquals(0, response.getWaitingConversionCount());
@@ -87,7 +88,7 @@ class ChannelPromotionLinkServiceTest {
         promotion.setLandingUrlTemplate("https://s.shopee.ph/example?aff_sub=sg_sheinbr1");
         promotion.setAffiliateSub2Meaning("campaign_info");
         promotion.setAffiliateSub3Meaning("click_id");
-        promotion.setAffiliateSub4Meaning("unused");
+        promotion.setAffiliateSub4Meaning("device_advertising_id");
         promotion.setTiktokEventSourceId("PIXELCODE");
         promotion.setTiktokAccessToken("token-value");
         return promotion;
