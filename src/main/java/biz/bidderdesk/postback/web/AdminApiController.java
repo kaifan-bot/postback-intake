@@ -180,6 +180,7 @@ public class AdminApiController {
             @RequestParam(value = "conversionId", required = false) String conversionId,
             @RequestParam(value = "orderId", required = false) String orderId,
             @RequestParam(value = "offerName", required = false) String offerName,
+            @RequestParam(value = "offerId", required = false) String offerId,
             @RequestParam(value = "channelUser", required = false) String channelUser,
             @RequestParam(value = "involveStatus", required = false) String involveStatus,
             @RequestParam(value = "syncStatus", required = false) String syncStatus,
@@ -197,7 +198,7 @@ public class AdminApiController {
         }
         try {
             ConversionPageResponse response = involveConversionAdminService.search(
-                    conversionId, orderId, offerName, channelUser, involveStatus, syncStatus,
+                    conversionId, orderId, offerName, offerId, channelUser, involveStatus, syncStatus,
                     clickMatchStatus, syncSkipReason, syncFailReason,
                     conversionStartDate, conversionEndDate, conversionTimeZone, pageNumber, pageSize);
             return ResponseEntity.ok(response);

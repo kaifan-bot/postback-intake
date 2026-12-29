@@ -30,6 +30,7 @@ public class InvolveConversionAdminService {
     public ConversionPageResponse search(String conversionId,
                                          String orderId,
                                          String offerName,
+                                         String offerId,
                                          String channelUser,
                                          String involveStatus,
                                          String syncStatus,
@@ -49,16 +50,19 @@ public class InvolveConversionAdminService {
         int offset = (resolvedPageNumber - 1) * resolvedPageSize;
 
         int totalCount = involveConversionMapper.countConversions(
-                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(channelUser),
+                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(offerId),
+                trimToNull(channelUser),
                 trimToNull(involveStatus), trimToNull(syncStatus), trimToNull(clickMatchStatus),
                 trimToNull(syncSkipReason), trimToNull(syncFailReason), conversionStart, conversionEnd);
         List<InvolveConversion> conversions = involveConversionMapper.searchConversions(
-                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(channelUser),
+                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(offerId),
+                trimToNull(channelUser),
                 trimToNull(involveStatus), trimToNull(syncStatus), trimToNull(clickMatchStatus),
                 trimToNull(syncSkipReason), trimToNull(syncFailReason), conversionStart, conversionEnd,
                 offset, resolvedPageSize);
         ConversionUsdPayoutSummary usdPayoutSummary = involveConversionMapper.sumUsdPayout(
-                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(channelUser),
+                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(offerId),
+                trimToNull(channelUser),
                 trimToNull(involveStatus), trimToNull(syncStatus), trimToNull(clickMatchStatus),
                 trimToNull(syncSkipReason), trimToNull(syncFailReason), conversionStart, conversionEnd);
 

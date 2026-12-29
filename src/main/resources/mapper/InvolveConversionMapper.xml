@@ -213,16 +213,19 @@
     <sql id="conversionSearchWhere">
         WHERE 1 = 1
         <if test="conversionId != null and conversionId != ''">
-            AND conversion_id = #{conversionId}
+            AND conversion_id LIKE CONCAT('%', #{conversionId}, '%')
         </if>
         <if test="orderId != null and orderId != ''">
-            AND order_id = #{orderId}
+            AND order_id LIKE CONCAT('%', #{orderId}, '%')
         </if>
         <if test="offerName != null and offerName != ''">
             AND offer_name LIKE CONCAT('%', #{offerName}, '%')
         </if>
+        <if test="offerId != null and offerId != ''">
+            AND offer_id LIKE CONCAT('%', #{offerId}, '%')
+        </if>
         <if test="channelUser != null and channelUser != ''">
-            AND channel_user = #{channelUser}
+            AND channel_user LIKE CONCAT('%', #{channelUser}, '%')
         </if>
         <if test="involveStatus != null and involveStatus != ''">
             AND status = #{involveStatus}
