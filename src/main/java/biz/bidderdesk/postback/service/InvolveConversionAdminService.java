@@ -1,11 +1,13 @@
 package biz.bidderdesk.postback.service;
 
+import biz.bidderdesk.postback.domain.ConversionUsdPayoutSummary;
 import biz.bidderdesk.postback.domain.InvolveConversion;
 import biz.bidderdesk.postback.mapper.InvolveConversionMapper;
 import biz.bidderdesk.postback.web.dto.ConversionPageResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -55,11 +57,19 @@ public class InvolveConversionAdminService {
                 trimToNull(involveStatus), trimToNull(syncStatus), trimToNull(clickMatchStatus),
                 trimToNull(syncSkipReason), trimToNull(syncFailReason), conversionStart, conversionEnd,
                 offset, resolvedPageSize);
+        ConversionUsdPayoutSummary usdPayoutSummary = involveConversionMapper.sumUsdPayout(
+                trimToNull(conversionId), trimToNull(orderId), trimToNull(offerName), trimToNull(channelUser),
+                trimToNull(involveStatus), trimToNull(syncStatus), trimToNull(clickMatchStatus),
+                trimToNull(syncSkipReason), trimToNull(syncFailReason), conversionStart, conversionEnd);
 
         ConversionPageResponse response = new ConversionPageResponse();
         response.setTotalCount(totalCount);
         response.setPageNumber(resolvedPageNumber);
         response.setPageSize(resolvedPageSize);
+        response.setUsdPayoutTotal(usdPayoutSummary == null || usdPayoutSummary.getUsdPayoutTotal() == null
+                ? BigDecimal.ZERO
+                : usdPayoutSummary.getUsdPayoutTotal());
+        response.setMissingUsdPayoutCount(usdPayoutSummary == null ? 0 : usdPayoutSummary.getMissingUsdPayoutCount());
         response.setConversions(conversions == null ? Collections.<InvolveConversion>emptyList() : conversions);
         return response;
     }

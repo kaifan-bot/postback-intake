@@ -261,6 +261,13 @@
         <include refid="conversionSearchWhere"/>
     </select>
 
+    <select id="sumUsdPayout" resultType="biz.bidderdesk.postback.domain.ConversionUsdPayoutSummary">
+        SELECT COALESCE(SUM(usd_payout), 0) AS usdPayoutTotal,
+               COALESCE(SUM(CASE WHEN usd_payout IS NULL THEN 1 ELSE 0 END), 0) AS missingUsdPayoutCount
+        FROM involve_conversion
+        <include refid="conversionSearchWhere"/>
+    </select>
+
     <select id="findSyncFailAlerts" resultType="biz.bidderdesk.postback.domain.SyncFailAlert">
         SELECT sync_fail_reason AS syncFailReason,
                COUNT(*) AS failedConversionCount,

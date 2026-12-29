@@ -1,6 +1,7 @@
 package biz.bidderdesk.postback.mapper;
 
 import biz.bidderdesk.postback.domain.ConversionRecord;
+import biz.bidderdesk.postback.domain.ConversionUsdPayoutSummary;
 import biz.bidderdesk.postback.domain.InvolveConversion;
 import biz.bidderdesk.postback.domain.PromotionNotConfiguredAlert;
 import biz.bidderdesk.postback.domain.SyncErrorCode;
@@ -78,6 +79,18 @@ public interface InvolveConversionMapper {
                                               @Param("conversionEnd") Instant conversionEnd,
                                               @Param("offset") int offset,
                                               @Param("pageSize") int pageSize);
+
+    ConversionUsdPayoutSummary sumUsdPayout(@Param("conversionId") String conversionId,
+                                            @Param("orderId") String orderId,
+                                            @Param("offerName") String offerName,
+                                            @Param("channelUser") String channelUser,
+                                            @Param("involveStatus") String involveStatus,
+                                            @Param("syncStatus") String syncStatus,
+                                            @Param("clickMatchStatus") String clickMatchStatus,
+                                            @Param("syncSkipReason") String syncSkipReason,
+                                            @Param("syncFailReason") String syncFailReason,
+                                            @Param("conversionStart") Instant conversionStart,
+                                            @Param("conversionEnd") Instant conversionEnd);
 
     int countConversions(@Param("conversionId") String conversionId,
                          @Param("orderId") String orderId,
